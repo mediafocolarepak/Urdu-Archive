@@ -5,10 +5,10 @@
 // Step C (migration 188): the last 12 weeks, readings by branch, "since your last visit", favourites, "Go to..." and
 // "Print the week". Without 188 those are simply not there.
 
-import { sb, State, esc, isAdmin, today, popupShell, labelOf } from './core.js?v=20261128134020';
-import { departmentsWaiting, renderDepartmentsOverviewView } from './mydepartment.js?v=20261128134020';
-import { deptLabel } from './deptui.js?v=20261128134020';
-import { openFindWork } from './findwork.js?v=20261128134020';
+import { sb, State, esc, isAdmin, isDeptMember, today, popupShell, labelOf } from './core.js?v=20261128204303';
+import { departmentsWaiting, renderDepartmentsOverviewView } from './mydepartment.js?v=20261128204303';
+import { deptLabel } from './deptui.js?v=20261128204303';
+import { openFindWork } from './findwork.js?v=20261128204303';
 
 const quietly = promise => Promise.resolve(promise).then(r => (r && !r.error ? r.data : null), () => null);
 const daysSince = when => (when ? Math.max(0, Math.round((new Date(today() + 'T00:00') - new Date(String(when).slice(0, 10) + 'T00:00')) / 86400000)) : null);
@@ -230,11 +230,14 @@ function openFavourites(menu) {
   });
 }
 
-// "Go to...": one box to reach a tool, a document (#1593 or words of its title), a task or a proposal. Ctrl+K (app.js).
+// "Go to...": one box to reach a tool, a document (#1593 or words of its title), a task, a proposal, or a person (Admins:
+// Users opens on that person; HR: the card in People). Ctrl+K (app.js).
 export function openGoTo(tools) {
   const { panel, close } = popupShell('ov-goto', { width: 560, label: 'Go to' });
+  const people = isAdmin() || isDeptMember('HR');
+  const openPerson = id => (isAdmin() ? window.__renderTab('users', 'work', 'user/' + id) : window.__renderTab('mydepartment', undefined, 'department/HR/people/' + id));
   panel.innerHTML = `<h2 style="margin-top:0;">Go to&hellip;</h2>
-    <input type="search" id="ov-goto-q" class="ov-goto-q" placeholder="A tool, #1593, task 51, or words of a title" autocomplete="off" aria-label="Where to go" aria-controls="ov-goto-list">
+    <input type="search" id="ov-goto-q" class="ov-goto-q" placeholder="${people ? 'A tool, a name, #1593, task 51, or words of a title' : 'A tool, #1593, task 51, or words of a title'}" autocomplete="off" aria-label="Where to go" aria-controls="ov-goto-list">
     <div id="ov-goto-list" class="ov-goto-list" role="listbox" aria-label="Places"></div>
     <p class="hint">&uarr; &darr; to choose, Enter to go, Esc to close.</p>`;
   const input = panel.querySelector('#ov-goto-q'), list = panel.querySelector('#ov-goto-list');
@@ -256,10 +259,15 @@ export function openGoTo(tools) {
     const words = q.replace(/[,()*%\\]/g, ' ').trim();
     if (words.length < 3 || num || task || prop) return;
     const like = `%${words}%`;
-    const docs = await quietly(sb.from('documents').select('document_id,title,en_title,ur_title').is('deleted_at', null)
-      .or(`title.ilike.${like},en_title.ilike.${like},ur_title.ilike.${like},it_title.ilike.${like}`).limit(6));
-    if (mine !== asked || !docs) return;
-    found.push(...docs.map(d => ({ label: `#${d.document_id} ${d.en_title || d.title || d.ur_title || ''}`, where: 'Document', open: () => window.__renderTab('dashboard', 'work', 'doc/' + d.document_id) })));
+    // People by name only (find_people, migration 179): never a login or a phone here.
+    const [docs, ppl] = await Promise.all([
+      quietly(sb.from('documents').select('document_id,title,en_title,ur_title').is('deleted_at', null)
+        .or(`title.ilike.${like},en_title.ilike.${like},ur_title.ilike.${like},it_title.ilike.${like}`).limit(6)),
+      people ? quietly(sb.rpc('find_people', { p_query: words })) : null,
+    ]);
+    if (mine !== asked || (!docs && !ppl)) return;
+    found.push(...(ppl || []).slice(0, 6).map(p => ({ label: p.full_name, where: 'Person', open: () => openPerson(p.user_id) })));
+    if (docs) found.push(...docs.map(d => ({ label: `#${d.document_id} ${d.en_title || d.title || d.ur_title || ''}`, where: 'Document', open: () => window.__renderTab('dashboard', 'work', 'doc/' + d.document_id) })));
     draw();
   };
   let timer = 0;

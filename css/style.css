@@ -11,7 +11,7 @@
   --shadow: 0 1px 3px rgba(43,38,32,0.12);
   --c-start: #955600; --c-library: #3B6B38; --c-myspace: #38489A; --c-share: #7A3868; --c-formation: #1D6A70; --sec-ink: #ffffff;
   --c-boards: #9A3B2F; --c-readings: #6B4FA0; --c-report: #7A5F12; --c-profile: #4A5A6A; --c-books: #1F4E79;
-  --c-work: #A3195B; --c-dept: #0B6E99; --st-red: #A13A2E; --st-amber: #8A5A00; --st-blue: #2457A6; --st-violet: #6B4FA0; --st-green: #2F6B3A; --st-grey: #5E5A54;
+  --c-work: #866514; --c-dept: #0B6E99; --st-red: #A13A2E; --st-amber: #8A5A00; --st-blue: #2457A6; --st-violet: #6B4FA0; --st-green: #2F6B3A; --st-grey: #5E5A54;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -27,7 +27,7 @@
     --shadow: 0 1px 3px rgba(0,0,0,0.4);
     --c-start: #E9AB3C; --c-library: #8FC487; --c-myspace: #A3B2F2; --c-share: #DA9DCB; --c-formation: #7ECBCB; --sec-ink: #1a150d;
     --c-boards: #F0A091; --c-readings: #C4B0F0; --c-report: #E0C56A; --c-profile: #AEBBC8; --c-books: #9EC5EE;
-  --c-work: #F29BC0; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
+  --c-work: #EBC77A; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
   }
 }
 :root[data-theme="dark"] {
@@ -36,7 +36,7 @@
   --danger: #e07a68; --shadow: 0 1px 3px rgba(0,0,0,0.4);
   --c-start: #E9AB3C; --c-library: #8FC487; --c-myspace: #A3B2F2; --c-share: #DA9DCB; --c-formation: #7ECBCB; --sec-ink: #1a150d;
   --c-boards: #F0A091; --c-readings: #C4B0F0; --c-report: #E0C56A; --c-profile: #AEBBC8; --c-books: #9EC5EE;
-  --c-work: #F29BC0; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
+  --c-work: #EBC77A; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
 }
 :root[data-theme="light"] {
   --bg: #f4f1ea; --panel: #ffffff; --ink: #2b2620; --ink-soft: #6b6255;
@@ -44,7 +44,7 @@
   --danger: #a13a2e; --shadow: 0 1px 3px rgba(43,38,32,0.12);
   --c-start: #955600; --c-library: #3B6B38; --c-myspace: #38489A; --c-share: #7A3868; --c-formation: #1D6A70; --sec-ink: #ffffff;
   --c-boards: #9A3B2F; --c-readings: #6B4FA0; --c-report: #7A5F12; --c-profile: #4A5A6A; --c-books: #1F4E79;
-  --c-work: #A3195B; --c-dept: #0B6E99; --st-red: #A13A2E; --st-amber: #8A5A00; --st-blue: #2457A6; --st-violet: #6B4FA0; --st-green: #2F6B3A; --st-grey: #5E5A54;
+  --c-work: #866514; --c-dept: #0B6E99; --st-red: #A13A2E; --st-amber: #8A5A00; --st-blue: #2457A6; --st-violet: #6B4FA0; --st-green: #2F6B3A; --st-grey: #5E5A54;
 }
 /* Noto Nastaliq Urdu (Google Fonts, OFL) - self-hosted rather than loaded from fonts.gstatic.com
    so the service worker (sw.js) can precache it like every other same-origin asset and it still
@@ -1203,6 +1203,12 @@ body.at-desk .toast-notification { display: none; }
 .dep-state-top, .dep-member, .dep-prio { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .dep-state-top .st { font-size: 18px; }
 .dep-member, .dep-prio { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.dep-member[hidden], #users-grid tr[hidden] { display: none; }
+/* The name filters of Users and of the Team list (2026-11-28). */
+.users-filter { align-items: center; margin: 6px 0 10px; }
+.users-filter input[type=search] { flex: 1 1 260px; max-width: 420px; min-height: 40px; }
+.users-filter select { width: auto; flex: 0 0 auto; min-height: 40px; }
+.roster-q { width: 100%; min-height: 40px; box-sizing: border-box; margin: 0 0 6px; }
 .dep-prio label { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 400; color: var(--ink); text-transform: none; letter-spacing: 0; }
 .dep-done label > span { text-decoration: line-through; opacity: .65; }
 .dep-more { margin: 10px 0 0; }

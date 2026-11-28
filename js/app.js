@@ -1,32 +1,32 @@
-import { sb, State, isAdmin, isLeader, canReviewApplications, isAnyDeptLead, openTranslatePopup, boot, wireAuthButtons, confirmPopup, showLoadFailed, showOperatorIntro } from './core.js?v=20261128134020';
-import { renderDashboardView } from './dashboard.js?v=20261128134020';
-import { renderReportsView } from './reports.js?v=20261128134020';
-import { renderFindWorkView, canFindWork } from './findwork.js?v=20261128134020';
-import { renderHayatView } from './hayatindex.js?v=20261128134020';
-import { renderMatchReviewView } from './matchreview.js?v=20261128134020';
-import { renderBulkImportView } from './bulkimport.js?v=20261128134020';
-import { renderUsersView, renderOptionsView, renderAnnouncementsView } from './admin.js?v=20261128134020';
-import { renderAdminMessagesView, initChatNotifications } from './chat.js?v=20261128134020';
-import { renderWorkView, loadWork } from './work.js?v=20261128134020';
-import { renderWorkConsolidationView } from './workconsolidation.js?v=20261128134020';
-import { renderHayatEditorView } from './hayateditor.js?v=20261128134020';
-import { renderInPageConverterView } from './inpageconverter.js?v=20261128134020';
-import { renderUserGuideView } from './userguide.js?v=20261128134020';
-import { renderJoinTeamView } from './collaboration.js?v=20261128134020';
-import { renderTasksView, initTaskNotifications } from './tasks.js?v=20261128134020';
-import { renderMyProfileView } from './profile.js?v=20261128134020';
-import { renderMySpaceView } from './myspace.js?v=20261128134020';
-import { renderBoardsView } from './boards.js?v=20261128134020';
-import { renderFormationView } from './formation.js?v=20261128134020';
-import { renderBooksView } from './books.js?v=20261128134020';
-import { renderMyDepartmentView, renderDepartmentsOverviewView, initDeptMessageNotifications } from './mydepartment.js?v=20261128134020';
-import { renderOnboardingView } from './onboarding.js?v=20261128134020';
-import { renderLanding } from './landing.js?v=20261128134020';
-import { renderShareComposeView, renderShareInboxView, initShareNotifications } from './sharewithus.js?v=20261128134020';
-import { renderProposalsView, initProposalNotifications } from './proposals.js?v=20261128134020';
-import { renderReadingsView, initReadingNotifications } from './readings.js?v=20261128134020';
-import { renderOverviewView, renderArchiveToolsView, loadWaiting, workFavourites, openGoTo } from './overview.js?v=20261128134020';
-import { registerServiceWorker, initInstallBanner } from './pwa-register.js?v=20261128134020';
+import { sb, State, isAdmin, isLeader, canReviewApplications, isAnyDeptLead, openTranslatePopup, boot, wireAuthButtons, confirmPopup, showLoadFailed, showOperatorIntro } from './core.js?v=20261128204303';
+import { renderDashboardView } from './dashboard.js?v=20261128204303';
+import { renderReportsView } from './reports.js?v=20261128204303';
+import { renderFindWorkView, canFindWork } from './findwork.js?v=20261128204303';
+import { renderHayatView } from './hayatindex.js?v=20261128204303';
+import { renderMatchReviewView } from './matchreview.js?v=20261128204303';
+import { renderBulkImportView } from './bulkimport.js?v=20261128204303';
+import { renderUsersView, renderOptionsView, renderAnnouncementsView } from './admin.js?v=20261128204303';
+import { renderAdminMessagesView, initChatNotifications } from './chat.js?v=20261128204303';
+import { renderWorkView, loadWork } from './work.js?v=20261128204303';
+import { renderWorkConsolidationView } from './workconsolidation.js?v=20261128204303';
+import { renderHayatEditorView } from './hayateditor.js?v=20261128204303';
+import { renderInPageConverterView } from './inpageconverter.js?v=20261128204303';
+import { renderUserGuideView } from './userguide.js?v=20261128204303';
+import { renderJoinTeamView } from './collaboration.js?v=20261128204303';
+import { renderTasksView, initTaskNotifications } from './tasks.js?v=20261128204303';
+import { renderMyProfileView } from './profile.js?v=20261128204303';
+import { renderMySpaceView } from './myspace.js?v=20261128204303';
+import { renderBoardsView } from './boards.js?v=20261128204303';
+import { renderFormationView } from './formation.js?v=20261128204303';
+import { renderBooksView } from './books.js?v=20261128204303';
+import { renderMyDepartmentView, renderDepartmentsOverviewView, initDeptMessageNotifications } from './mydepartment.js?v=20261128204303';
+import { renderOnboardingView } from './onboarding.js?v=20261128204303';
+import { renderLanding } from './landing.js?v=20261128204303';
+import { renderShareComposeView, renderShareInboxView, initShareNotifications } from './sharewithus.js?v=20261128204303';
+import { renderProposalsView, initProposalNotifications } from './proposals.js?v=20261128204303';
+import { renderReadingsView, initReadingNotifications } from './readings.js?v=20261128204303';
+import { renderOverviewView, renderArchiveToolsView, loadWaiting, workFavourites, openGoTo } from './overview.js?v=20261128204303';
+import { registerServiceWorker, initInstallBanner } from './pwa-register.js?v=20261128204303';
 
 // Libri and Processi are retired as separate tabs: "Collection" is now a Dashboard filter,
 // and process steps live in the Process History section of the document detail panel.
@@ -302,7 +302,7 @@ function canOpen(id) {
 }
 
 // sub: a page inside a section, with its own address (#task/51, #review/51, #department/HR/people).
-const SUBS = { tasks: /^(task|review)\/\d+$/, proposals: /^proposal\/\d+$/, dashboard: /^doc\/\d+$/, mydepartment: /^department\/[\w-]+(\/[a-z]+(\/[\w-]+)?)?$/ };
+const SUBS = { tasks: /^(task|review)\/\d+$/, proposals: /^proposal\/\d+$/, dashboard: /^doc\/\d+$/, mydepartment: /^department\/[\w-]+(\/[a-z]+(\/[\w-]+)?)?$/, users: /^user\/[\w-]{1,40}$/ };
 function renderTab(id, place, sub = '') {
   // Reporting something is one of the things to share (Owner's decision, 2026-11-25): one door for Users and Operators.
   if (id === 'chat' && !canReviewApplications()) { State.shareDoor = true; id = 'sharewithus'; place = 'home'; }
