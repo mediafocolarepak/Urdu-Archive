@@ -8,12 +8,12 @@ import { authorNames,
   sb, State, esc, today, withStatus, isAdmin, isDeptLead, labelOf,
   nameMapForIds, DEPARTMENT_MEDIA_BUCKET, ONBOARDING_MEDIA_BUCKET, fetchActiveTranslationPrompt, canManageReserved, canReviewApplications, canReviewTeamApplications,
   helpLinkHtml, confirmPopup, promptPopup, popupShell, showLoadFailed, errorText
-} from './core.js?v=20261128134020';
-import { renderRules, loadRuleItems } from './policy.js?v=20261128134020';
-import { renderPeopleTool, renderDecisionsTool, loadPeopleItems } from './people.js?v=20261128134020';
-import { renderCredits, renderRuns, renderUnusual, renderTokens, renderThanks, renderCertificates, loadRewardItems } from './reward.js?v=20261128134020';
-import { renderApplicationsView, loadApplicationItems } from './collaboration.js?v=20261128134020';
-import { deptLabel, plural, st, itemHtml, wireItems, tableHtml, namesByIds, nameOnly, personSearch, agoText, dayText } from './deptui.js?v=20261128134020';
+} from './core.js?v=20261128204303';
+import { renderRules, loadRuleItems } from './policy.js?v=20261128204303';
+import { renderPeopleTool, renderDecisionsTool, loadPeopleItems } from './people.js?v=20261128204303';
+import { renderCredits, renderRuns, renderUnusual, renderTokens, renderThanks, renderCertificates, loadRewardItems } from './reward.js?v=20261128204303';
+import { renderApplicationsView, loadApplicationItems } from './collaboration.js?v=20261128204303';
+import { deptLabel, plural, st, itemHtml, wireItems, tableHtml, namesByIds, nameOnly, personSearch, agoText, dayText } from './deptui.js?v=20261128204303';
 
 // Each department's page opens its own guide from the "?" beside the title.
 const DEPT_GUIDES = { HR: 'dept-hr', COORD: 'dept-coordination', FORM: 'dept-formation', RF: 'dept-reward', COMM: 'dept-communication', ARCHIVE: 'dept-archive' };
@@ -313,10 +313,21 @@ async function renderRoster(box, code) {
   box.innerHTML = `
     <div class="panel">
       <h3 style="margin-top:0;">Team <span class="count-badge">${members.length}</span></h3>
-      ${members.map(m => `<div class="dep-member"><span><span dir="auto">${esc(nameOf(m.user_id))}</span>${m.is_lead ? ' <span class="dep-chip">Lead</span>' : ''}</span>
+      ${members.length > 1 ? `<label class="sr-only" for="roster-q">Search a name</label><input type="search" id="roster-q" class="roster-q" placeholder="Search a name" value="${esc(State.rosterSearch)}" autocomplete="off">` : ''}
+      ${members.map(m => `<div class="dep-member" data-name="${esc(nameOf(m.user_id).toLowerCase())}"><span><span dir="auto">${esc(nameOf(m.user_id))}</span>${m.is_lead ? ' <span class="dep-chip">Lead</span>' : ''}</span>
         ${canManage && !m.is_lead ? `<button type="button" class="btn secondary" data-remove="${esc(m.user_id)}" aria-label="Remove ${esc(nameOf(m.user_id))}">Remove</button>` : ''}</div>`).join('') || '<p class="hint">Nobody yet.</p>'}
+      <p class="hint" id="roster-none" hidden>Nobody found.</p>
       ${canManage ? `<details class="dep-more"><summary>+ Add a person</summary><div id="dep-add"></div></details><p class="hint">An Admin chooses the lead, in Options.</p>` : ''}
     </div>`;
+  // A filter by name (Owner's request, 2026-11-28): only who does not match is hidden.
+  const filter = () => {
+    const q = State.rosterSearch.trim().toLowerCase();
+    let n = 0;
+    box.querySelectorAll('.dep-member').forEach(el => { const show = !q || el.dataset.name.includes(q); el.hidden = !show; if (show) n++; });
+    box.querySelector('#roster-none').hidden = n > 0 || !members.length;
+  };
+  box.querySelector('#roster-q')?.addEventListener('input', e => { State.rosterSearch = e.target.value; filter(); });
+  filter();
   if (!canManage) return;
   personSearch(box.querySelector('#dep-add'), { label: 'Name', onPick: async p => {
     if (!await confirmPopup(`Add ${p.full_name} to ${deptLabel(code)}?`)) return;

@@ -1,5 +1,5 @@
-import { passwordProblem, authorNames, dateOfBirthFieldsHtml, readDateOfBirth, ageFromDate, sb, State, esc, optionsHtml, isAdmin, withStatus, loadOptions, labelOf, announcementsPopupOn, displayLogin, PHONE_ACCOUNT_FUNCTION, likeSafe, OPTION_LIST_NAMES, OPTION_LIST_LABELS, readPdfPageCountDebug, getDriveAccessToken, canProposePolicyChange, confirmPopup, promptPopup } from './core.js?v=20261128134020';
-import { openPolicyProposalModal, ownersFor } from './policy.js?v=20261128134020';
+import { passwordProblem, authorNames, dateOfBirthFieldsHtml, readDateOfBirth, ageFromDate, sb, State, esc, optionsHtml, isAdmin, withStatus, loadOptions, labelOf, announcementsPopupOn, displayLogin, PHONE_ACCOUNT_FUNCTION, likeSafe, OPTION_LIST_NAMES, OPTION_LIST_LABELS, readPdfPageCountDebug, getDriveAccessToken, canProposePolicyChange, confirmPopup, promptPopup } from './core.js?v=20261128204303';
+import { openPolicyProposalModal, ownersFor } from './policy.js?v=20261128204303';
 
 // ---------- Users ----------
 
@@ -40,10 +40,18 @@ export async function renderUsersView(main) {
     return av < bv ? -dir : av > bv ? dir : 0;
   });
   const arrow = col => col !== sortCol ? '' : (State.usersSort.asc ? ' &uarr;' : ' &darr;');
+  // One person (#user/<id>, from "Go to...") or a filter by name, login or phone (Owner's request, 2026-11-28).
+  const one = (/^user\/([\w-]+)$/.exec(State.sub || '') || [])[1] || '';
+  const uf = State.usersFilter;
+  const findText = r => [profileByUid[r.user_id]?.full_name, displayLogin(r.email), profileByUid[r.user_id]?.phone].filter(Boolean).join(' ').toLowerCase();
 
   main.innerHTML = `
     <div class="panel">
       <h2>Users <span class="count-badge">${rows.length}</span></h2>
+      ${one ? `<div class="btn-row users-filter"><span>One person.</span><button type="button" class="btn secondary" id="users-all">Show everyone</button></div>` : `<div class="btn-row users-filter">
+        <label class="sr-only" for="users-q">Search a name, a phone or an email</label><input type="search" id="users-q" placeholder="Search a name, a phone or an email" value="${esc(uf.search)}" autocomplete="off">
+        <label class="sr-only" for="users-role">Role</label><select id="users-role">${optionsHtml([['user', 'Users'], ['operator', 'Operators'], ['coordinator', 'Coordinators'], ['admin', 'Admins']], uf.role, true, 'All roles')}</select>
+        <span class="hint" id="users-count" aria-live="polite"></span></div>`}
       <p class="hint">User = read/search only. Operator = can create and edit, and mark documents for deletion. Coordinator = Operator powers, plus reviews "Join the Team" applications. Admin = can also delete permanently and manage roles.</p>
       <p class="hint">Qualifications are tags on top of the Operator role, not extra roles - a person can hold more than one (e.g. Translator + Revisor). They control which task categories someone can see and claim (Translation -> Translator, Revision -> Revisor); manage the list itself from Options -> Operator qualifications.</p>
       <p class="hint">An Admin's role can't be changed from this dropdown - remove their access and re-add them at the new role instead. There must always be at least one Admin, so the last one can't be removed either.</p>
@@ -51,7 +59,7 @@ export async function renderUsersView(main) {
         <thead><tr><th data-sort="full_name">Full name${arrow('full_name')}</th><th>Age</th><th>Sign-in (email or phone)</th><th>Role</th><th>Departments</th><th>Standing</th><th>Qualifications</th><th>Credits</th><th>Reputation</th><th>City</th><th>Membership</th><th>Phone</th><th data-sort="created_at">Since${arrow('created_at')}</th><th></th></tr></thead>
         <tbody>${rows.map(r => { const p = profileByUid[r.user_id] || {}; const uidQuals = qualByUid[r.user_id] || new Set(); const lowRep = r.role === 'operator' && r.reputation != null && r.reputation < 20;
           const deptLabel = (deptByUid[r.user_id] || []).map(d => `${labelOf(State.optionListsByName.department || [], d.department_code)}${d.is_lead ? ' (lead)' : ''}`).join(', ');
-          return `<tr data-uid="${esc(r.user_id)}">
+          return `<tr data-uid="${esc(r.user_id)}" data-role="${esc(r.role)}" data-find="${esc(findText(r))}">
           <td>${esc(p.full_name)}${sameName(r.user_id) ? ' <span class="hint" style="color:var(--danger);">same name as someone of the team</span>' : ''}</td>
           <td>${ageCell(r.user_id, p)}</td>
           <td>${esc(displayLogin(r.email))}</td>
@@ -74,8 +82,25 @@ export async function renderUsersView(main) {
             <button class="btn danger propose-exclusion-btn" data-uid="${esc(r.user_id)}" data-email="${esc(r.email)}" style="padding:4px 10px;">Propose exclusion</button>
           </td></tr>`; }).join('')}</tbody>
       </table></div>
+      <p class="empty-msg" id="users-none" hidden>${one ? 'This person was not found.' : 'Nobody found.'}</p>
       <p class="hint" style="margin-top:8px;">"Propose exclusion" records a request to remove this person's role, keeping their account, credits and reputation (GOVERNANCE.md §8.7) - another Admin or the HR lead must approve it for it to take effect. To fully delete a login/auth account, use the Supabase Dashboard (Authentication → Users).</p>
     </div>`;
+  const apply = () => {
+    const q = uf.search.trim().toLowerCase();
+    let n = 0;
+    main.querySelectorAll('#users-grid tbody tr').forEach(tr => {
+      const show = one ? tr.dataset.uid === one : (!q || tr.dataset.find.includes(q)) && (!uf.role || tr.dataset.role === uf.role);
+      tr.hidden = !show;
+      if (show) n++;
+    });
+    const count = main.querySelector('#users-count');
+    if (count) count.textContent = n === rows.length ? '' : n + ' of ' + rows.length;
+    main.querySelector('#users-none').hidden = n > 0;
+  };
+  main.querySelector('#users-q')?.addEventListener('input', e => { uf.search = e.target.value; apply(); });
+  main.querySelector('#users-role')?.addEventListener('change', e => { uf.role = e.target.value; apply(); });
+  main.querySelector('#users-all')?.addEventListener('click', () => window.__renderTab('users', 'work'));
+  apply();
   main.querySelectorAll('#users-grid th[data-sort]').forEach(th => th.addEventListener('click', () => {
     const col = th.dataset.sort;
     if (State.usersSort.col === col) State.usersSort.asc = !State.usersSort.asc; else State.usersSort = { col, asc: true };

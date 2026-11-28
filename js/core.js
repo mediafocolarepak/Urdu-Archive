@@ -327,6 +327,8 @@ export const State = {
   matchSort: { col: 'document_id', asc: false },
   matchSelectedId: null,
   usersSort: { col: 'full_name', asc: true },
+  usersFilter: { search: '', role: '' },
+  rosterSearch: '',
   peopleFilter: { search: '', who: '', department: '', role: '', qualification: '', order: 'name' },
   optionsSelectedList: 'category',
   deptEditorSelected: null,  // department_code currently shown in Options -> Departments
