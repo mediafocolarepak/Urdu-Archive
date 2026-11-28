@@ -1204,6 +1204,15 @@ body.at-desk .toast-notification { display: none; }
 .dep-state-top .st { font-size: 18px; }
 .dep-member, .dep-prio { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .dep-member[hidden], #users-grid tr[hidden] { display: none; }
+/* Whole books (192): the two rows of the shelf, the Urdu title, the chapter lines and marking them. */
+.book-shelf-name { margin: 18px 0 8px; font-size: 17px; color: var(--ink-soft); }
+.book-shelf-name:first-of-type { margin-top: 4px; }
+.book-cover-ur { font-family: 'Noto Nastaliq Urdu', serif; font-size: 15px; line-height: 2; margin-top: 4px; }
+.book-title-ur { font-family: 'Noto Nastaliq Urdu', serif; font-size: 22px; line-height: 2.1; margin: -4px 0 6px; }
+.bk-chapter { display: block; font-weight: 700; font-size: 1.15em; margin: .6em 0 .3em; color: var(--sec, var(--accent)); }
+.bk-marking .bk-line, .bk-marking .bk-chapter { cursor: pointer; border-radius: 4px; }
+.bk-marking .bk-line:hover, .bk-marking .bk-line:focus { background: var(--accent-soft); outline: 1px dashed var(--line); }
+.bk-marking .bk-chapter { outline: 2px solid var(--accent); }
 /* The name filters of Users and of the Team list (2026-11-28). */
 .users-filter { align-items: center; margin: 6px 0 10px; }
 .users-filter input[type=search] { flex: 1 1 260px; max-width: 420px; min-height: 40px; }

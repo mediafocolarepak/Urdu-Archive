@@ -8,7 +8,7 @@
 // The recordings of the Work can be heard on the page. Reserved and hidden texts never appear: the database decides
 // what each person can read (row level security), and proposals and removed texts are left out here.
 
-import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT } from './core.js?v=20261128204303';
+import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261128210652';
 
 // A book: code (for its bookmark), category, title, the cover's author line, what a page is called, a line under the
 // title. Optional: order 'title' (A to Z, with letters, for texts that seldom have a date; otherwise by date, with
@@ -33,7 +33,241 @@ export const BOOKS = [
     monthly: true, verse: true, cover: 'amber' },
 ];
 
-const view = { book: null, items: [], index: 0, bookmarkKey: null, userId: null, main: null, lang: {}, loading: false };
+const view = { book: null, items: [], index: 0, bookmarkKey: null, userId: null, main: null, lang: {}, loading: false, marking: false, wholeBooks: [] };
+
+// ---------- Whole books (192_whole_books.sql, Owner's decision 2026-11-28) ----------
+// A book kept whole in the archive (La fiammella), or in parts (one document a part), chosen by an Admin. Its pages are
+// cut by the app: a page ends at the end of a paragraph once it is long enough, a chapter and a document begin a new
+// page. The chapters are lines marked by a person; until there are some, the contents go by pages. Before 192 has been
+// run there are simply no whole books.
+const PAGE_CHARS = 1600, PAGE_MAX = 2600;
+const canMarkChapters = () => isAdmin() || isCoordinator();
+const wholeOf = row => ({
+  code: 'book-' + row.id, id: row.id, whole: true, title: row.title, title_ur: row.title_ur || '', author: row.author || '',
+  about: row.about || '', cover: row.cover && row.cover !== 'blue' ? row.cover : '', coverName: row.cover || 'blue', unit: ['page', 'pages'],
+  docs: (row.book_items || []).slice().sort((a, b) => a.position - b.position || a.document_id - b.document_id).map(i => i.document_id),
+});
+const WHOLE_SELECT = 'id,title,title_ur,author,about,cover,sort_order,book_items(document_id,position)';
+export async function loadWholeBooks() {
+  const { data, error } = await sb.from('books').select(WHOLE_SELECT).order('sort_order').order('title');
+  return error ? [] : (data || []).map(wholeOf);
+}
+async function loadWholeBook(id) {
+  const { data, error } = await sb.from('books').select(WHOLE_SELECT).eq('id', id).maybeSingle();
+  return error || !data ? null : wholeOf(data);
+}
+const docName = d => bare(d.en_title) || bare(d.it_title) || bare(d.ur_title) || `Document #${d.document_id}`;
+// The line a chapter is kept by: its words (trimmed), and which time those words come in the document.
+const lineWords = l => l.trim().slice(0, 500);
+
+async function loadWhole(book) {
+  if (!book.docs.length) return [];
+  const [docs, marks] = await Promise.all([
+    withStatus(sb.from('documents').select('document_id,language,en_title,it_title,ur_title,workflow_status,deleted_at').in('document_id', book.docs), 'Opening the book...'),
+    sb.from('book_chapters').select('id,document_id,line_text,occurrence,title').eq('book_id', book.id).then(r => r.data || [], () => []),
+  ]);
+  const readable = new Map(docs.filter(d => !d.deleted_at && !HIDDEN_DOC_STATUSES.includes(d.workflow_status)).map(d => [d.document_id, d]));
+  const list = book.docs.map(id => readable.get(id)).filter(Boolean);
+  const bodies = await Promise.all(list.map(d => bodyOf(d)));
+  const items = [];
+  list.forEach((d, n) => cutPages(d, bodies[n], marks.filter(c => c.document_id === d.document_id), items, list.length > 1));
+  items.forEach((it, i) => { it.page = i + 1; });
+  return items;
+}
+
+function cutPages(d, body, marks, items, several) {
+  const lines = (body || '').split('\n');
+  const seen = new Map(), chapterAt = new Map();
+  lines.forEach((l, i) => {
+    const w = lineWords(l);
+    if (!w) return;
+    const n = (seen.get(w) || 0) + 1;
+    seen.set(w, n);
+    const m = marks.find(c => c.line_text === w && c.occurrence === n);
+    if (m) chapterAt.set(i, m);
+  });
+  const lang = d.language === 'ITA' ? 'ITA' : 'URD';
+  // In a book of several documents each one is a part, under its own title, until a chapter is marked inside it.
+  let chapter = several ? { title: docName(d) } : null, opens = several, start = 0, size = 0;
+  const flush = end => {
+    if (end > start && lines.slice(start, end).some(l => l.trim()))
+      items.push({ key: `p${d.document_id}-${start}`, whole: true, doc: d, lines, from: start, to: end, lang, chapter, opens, chapterAt, date: null, audios: [] });
+    opens = false; start = end; size = 0;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    if (chapterAt.has(i)) { flush(i); chapter = chapterAt.get(i); opens = true; }
+    size += lines[i].length + 1;
+    if (size >= PAGE_MAX || (size >= PAGE_CHARS && !lines[i].trim())) flush(i + 1);
+  }
+  flush(lines.length);
+}
+
+// A bookmark keeps where its page began: after chapters are marked, the page that holds that line.
+function nearestPage(items, key) {
+  const m = /^p(\d+)-(\d+)$/.exec(key || '');
+  if (!m) return null;
+  const here = items.filter(i => i.doc.document_id === +m[1] && i.from <= +m[2]).pop();
+  return here ? here.key : null;
+}
+
+function wholeIndexHtml(items, current = -1) {
+  // The chapters; without any, a line every ten pages.
+  const heads = items.some(i => i.opens) ? items.filter(i => i.opens) : items.filter(i => (i.page - 1) % 10 === 0);
+  return heads.map(it => {
+    const i = items.indexOf(it);
+    const at = items.slice(i).findIndex((x, k) => k > 0 && heads.includes(x));
+    const last = at < 0 ? items.length : i + at;
+    const here = current >= i && current < last;
+    const mark = items.slice(i, last).some(x => x.key === view.bookmarkKey) ? '<span class="fp-toc-bookmark">&#128278; your bookmark</span>' : '';
+    return `
+      <button type="button" class="book-index-item${here ? ' current' : ''}" data-go="${i}">
+        <span class="book-index-date">p. ${it.page}</span>
+        <span class="book-index-text"><span class="book-index-name" dir="auto">${esc(it.chapter && it.opens ? it.chapter.title : last > it.page ? `Pages ${it.page}–${last}` : `Page ${it.page}`)}</span></span>${mark}
+      </button>`;
+  }).join('');
+}
+
+function wholeLeafHtml(it) {
+  const lines = it.lines.slice(it.from, it.to);
+  const text = lines.map((l, k) => {
+    const i = it.from + k;
+    if (!l.trim()) return '\n';
+    return it.chapterAt.has(i) ? `<span class="bk-chapter" data-line="${i}">${esc(l.trim())}</span>\n` : `<span class="bk-line" data-line="${i}">${esc(l)}</span>\n`;
+  }).join('');
+  return `
+    <article class="book-leaf">
+      ${it.chapter ? `<div class="book-leaf-date" dir="auto">${esc(it.chapter.title)}</div>` : ''}
+      <div class="book-leaf-num">#${esc(it.doc.document_id)} &middot; page ${it.page} of ${view.items.length}</div>
+      ${canMarkChapters() ? `<div class="book-leaf-tools"><button type="button" class="btn secondary" id="br-mark" aria-pressed="${view.marking}">${view.marking ? '&#10004; Done marking' : 'Mark chapters'}</button></div>
+      ${view.marking ? '<p class="hint">Touch the line where a chapter begins. Touch a chapter title to take it away.</p>' : ''}` : ''}
+      <div class="book-leaf-text reading-text${it.lang === 'ITA' ? ' reading-text-latin' : ''}${view.marking ? ' bk-marking' : ''}" dir="${it.lang === 'URD' ? 'rtl' : 'ltr'}" lang="${it.lang === 'URD' ? 'ur' : 'it'}">${text}</div>
+      <div class="book-leaf-end" aria-hidden="true">&#10086;</div>
+      <button type="button" class="btn secondary book-report" id="br-report">Found a mistake? Tell us</button>
+    </article>`;
+}
+
+// Marking: a line becomes the beginning of a chapter, with the title the contents show; a chapter title is taken away.
+async function markLine(it, i) {
+  const words = lineWords(it.lines[i]);
+  if (!words) return;
+  const chapter = it.chapterAt.get(i);
+  if (chapter) {
+    if (!await confirmPopup(`Take away the chapter "${chapter.title}"? The text stays as it is.`)) return;
+    const { error } = await sb.from('book_chapters').delete().eq('id', chapter.id);
+    if (error) { alert('It was not saved: ' + error.message); return; }
+  } else {
+    const title = await promptPopup('A chapter begins here. Its title in the contents:', words.slice(0, 200), { okLabel: 'Save' });
+    if (title === null || !title.trim()) return;
+    const occurrence = it.lines.slice(0, i + 1).filter(l => lineWords(l) === words).length;
+    const { error } = await sb.from('book_chapters').insert({ book_id: view.book.id, document_id: it.doc.document_id, line_text: words, occurrence, title: title.trim().slice(0, 200) });
+    if (error) { alert(error.code === 'PGRST205' || error.code === '42P01' ? 'This is not ready yet.' : 'It was not saved: ' + error.message); return; }
+  }
+  const doc = it.doc.document_id;
+  view.items = await loadWhole(view.book);
+  view.bookmarkKey = nearestPage(view.items, view.bookmarkKey);
+  const at = view.items.filter(x => x.doc.document_id === doc && x.from <= i).pop();
+  showPage(at ? view.items.indexOf(at) : 0);
+}
+
+// For an Admin, on the card of a document: make a book with it, or add it to a book. Its books, for everyone.
+export async function openBookPopup(doc) {
+  const books = await loadWholeBooks();
+  const inBooks = books.filter(b => b.docs.includes(doc.document_id));
+  const others = books.filter(b => !b.docs.includes(doc.document_id));
+  const { panel, close } = popupShell('book-add', { width: 560, label: 'Book' });
+  const colours = [['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['amber', 'Amber']];
+  panel.innerHTML = `<h2 style="margin-top:0;">A book with #${esc(doc.document_id)}</h2>
+    ${inBooks.length ? `<p>Already in: ${inBooks.map(b => `<b>${esc(b.title)}</b>`).join(', ')}.</p>` : ''}
+    ${others.length ? `<div class="field"><label for="bk-to">Add it at the end of a book</label><div class="btn-row" style="margin:0;">
+      <select id="bk-to">${others.map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>
+      <button type="button" class="btn secondary" id="bk-add">Add</button></div></div><h3>Or a new book</h3>` : ''}
+    <div class="field"><label for="bk-title">Title</label><input id="bk-title" maxlength="120" value="${esc(bare(doc.en_title) || bare(doc.it_title) || '')}"></div>
+    <div class="field"><label for="bk-author">Author</label><input id="bk-author" maxlength="120" value="Chiara Lubich"></div>
+    <div class="field"><label for="bk-cover">Colour of the cover</label><select id="bk-cover">${colours.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+    <p class="hint">The book shows in Books, under Whole books. Its pages are made by the app; the chapters are marked while reading it.</p>
+    <div class="btn-row" style="justify-content:flex-end;"><button type="button" class="btn secondary" id="bk-cancel">Cancel</button><button type="button" class="btn" id="bk-new">Make the book</button></div>`;
+  const opened = id => { close(); State.bookOpen = { code: 'book-' + id }; window.__renderTab('books'); };
+  panel.querySelector('#bk-cancel').addEventListener('click', close);
+  panel.querySelector('#bk-add')?.addEventListener('click', async () => {
+    const book = others.find(b => String(b.id) === panel.querySelector('#bk-to').value);
+    const { error } = await sb.from('book_items').insert({ book_id: book.id, document_id: doc.document_id, position: book.docs.length + 1 });
+    if (error) { alert('It was not saved: ' + error.message); return; }
+    opened(book.id);
+  });
+  panel.querySelector('#bk-new').addEventListener('click', async () => {
+    const title = panel.querySelector('#bk-title').value.trim();
+    if (!title) { alert('Please write the title of the book.'); return; }
+    const { data, error } = await sb.from('books').insert({ title, author: panel.querySelector('#bk-author').value.trim() || null, cover: panel.querySelector('#bk-cover').value }).select('id').single();
+    if (error) { alert(error.code === 'PGRST205' || error.code === '42P01' ? 'This is not ready yet.' : 'It was not saved: ' + error.message); return; }
+    const { error: e2 } = await sb.from('book_items').insert({ book_id: data.id, document_id: doc.document_id, position: 1 });
+    if (e2) { alert('The book was made, but the document was not added: ' + e2.message); return; }
+    opened(data.id);
+  });
+}
+
+export async function fillDocBooks(box, docId) {
+  if (!box) return;
+  const { data, error } = await sb.from('book_items').select('book_id,books(title)').eq('document_id', docId);
+  if (error || !data || !data.length || !box.isConnected) return;
+  box.innerHTML = data.map(r => `<div class="doc-head-facts">In the book <a href="#" data-open-book="${esc(r.book_id)}">${esc(r.books?.title || '')}</a></div>`).join('');
+  box.querySelectorAll('[data-open-book]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    State.bookOpen = { code: 'book-' + a.dataset.openBook };
+    window.__renderTab('books');
+  }));
+}
+
+// For an Admin, on the page of a whole book: its names, its colour, its documents in order, or no book at all.
+async function openEditBook(book) {
+  const docs = book.docs.length ? await withStatus(sb.from('documents').select('document_id,en_title,it_title,ur_title').in('document_id', book.docs)) : [];
+  const byId = new Map(docs.map(d => [d.document_id, d]));
+  let order = book.docs.slice();
+  const { panel, close } = popupShell('book-edit', { width: 600, label: 'Edit the book' });
+  const colours = [['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['amber', 'Amber']];
+  const listHtml = () => order.map((id, k) => `<div class="dep-member"><span dir="auto">#${id} ${esc(byId.get(id) ? docName(byId.get(id)) : '')}</span><span class="btn-row" style="margin:0;">
+      <button type="button" class="btn secondary" data-up="${k}" ${k ? '' : 'disabled'} aria-label="Up">&uarr;</button>
+      <button type="button" class="btn secondary" data-down="${k}" ${k < order.length - 1 ? '' : 'disabled'} aria-label="Down">&darr;</button>
+      <button type="button" class="btn secondary" data-out="${k}">Take out</button></span></div>`).join('') || '<p class="hint">No documents: add one from the card of a document, More &rarr; + Book.</p>';
+  panel.innerHTML = `<h2 style="margin-top:0;">Edit the book</h2>
+    <div class="field"><label for="be-title">Title</label><input id="be-title" maxlength="120" value="${esc(book.title)}"></div>
+    <div class="field"><label for="be-ur">Title in Urdu</label><input id="be-ur" dir="rtl" lang="ur" maxlength="200" value="${esc(book.title_ur)}"></div>
+    <div class="field"><label for="be-author">Author</label><input id="be-author" maxlength="120" value="${esc(book.author)}"></div>
+    <div class="field"><label for="be-about">A line about the book</label><textarea id="be-about" maxlength="600" rows="2">${esc(book.about)}</textarea></div>
+    <div class="field"><label for="be-cover">Colour of the cover</label><select id="be-cover">${colours.map(([v, l]) => `<option value="${v}" ${v === book.coverName ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <h3>Documents, in order</h3><div id="be-docs">${listHtml()}</div>
+    <div class="btn-row" style="justify-content:space-between;margin-top:14px;"><button type="button" class="btn danger" id="be-delete">Delete the book</button>
+      <span class="btn-row" style="margin:0;"><button type="button" class="btn secondary" id="be-cancel">Cancel</button><button type="button" class="btn" id="be-save">Save</button></span></div>`;
+  const redraw = () => { panel.querySelector('#be-docs').innerHTML = listHtml(); };
+  panel.querySelector('#be-docs').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = +(b.dataset.up ?? b.dataset.down ?? b.dataset.out);
+    if (b.dataset.up) [order[k - 1], order[k]] = [order[k], order[k - 1]];
+    else if (b.dataset.down) [order[k + 1], order[k]] = [order[k], order[k + 1]];
+    else order.splice(k, 1);
+    redraw();
+  });
+  panel.querySelector('#be-cancel').addEventListener('click', close);
+  panel.querySelector('#be-delete').addEventListener('click', async () => {
+    if (!await confirmPopup(`Delete the book "${book.title}"? The documents stay in the archive; only the book and its chapters go.`, { danger: true, confirmLabel: 'Delete the book' })) return;
+    const { error } = await sb.from('books').delete().eq('id', book.id);
+    if (error) { alert('It was not deleted: ' + error.message); return; }
+    close();
+    renderBooksView(view.main);
+  });
+  panel.querySelector('#be-save').addEventListener('click', async () => {
+    const title = panel.querySelector('#be-title').value.trim();
+    if (!title) { alert('Please write the title of the book.'); return; }
+    const { error } = await sb.from('books').update({ title, title_ur: panel.querySelector('#be-ur').value.trim() || null, author: panel.querySelector('#be-author').value.trim() || null,
+      about: panel.querySelector('#be-about').value.trim() || null, cover: panel.querySelector('#be-cover').value, updated_at: new Date().toISOString() }).eq('id', book.id);
+    if (error) { alert('It was not saved: ' + error.message); return; }
+    for (const id of book.docs.filter(x => !order.includes(x))) await sb.from('book_items').delete().eq('book_id', book.id).eq('document_id', id);
+    for (const [k, id] of order.entries()) if (book.docs[k] !== id) await sb.from('book_items').update({ position: k + 1 }).eq('book_id', book.id).eq('document_id', id);
+    close();
+    const fresh = await loadWholeBook(book.id);
+    if (fresh) await renderBookPage(view.main, fresh); else renderBooksView(view.main);
+  });
+}
 const textCache = new Map();
 
 // ---------- Reading the book from the archive ----------
@@ -148,6 +382,7 @@ const yearOf = it => {
 };
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
 function titleOf(it, book) {
+  if (it.whole) return `page ${it.page}${it.chapter ? ', ' + it.chapter.title : ''}`;
   if (book.monthly && it.date) return dayLabel(it.date);
   return it.en || it.it || it.ur || (it.date ? `${capital(book.unit[0])} of ${dayLabel(it.date)}` : `${capital(book.unit[0])} without a title`);
 }
@@ -166,6 +401,7 @@ function coverHtml(book, items, attrs = '', big = false) {
       <span class="book-cover-frame">
         <span class="book-cover-author">${esc(book.author)}</span>
         <span class="book-cover-title book-cover-title-${book.title.length <= 8 ? 's' : book.title.length <= 12 ? 'm' : 'l'}">${esc(book.title).replace(/-/g, '\u2011')}</span>
+        ${book.title_ur ? `<span class="book-cover-ur" dir="rtl" lang="ur">${esc(book.title_ur)}</span>` : ''}
         <span class="book-cover-rule" aria-hidden="true"></span>
         ${span ? `<span class="book-cover-years">${esc(span)}</span>` : ''}
         ${items.length ? `<span class="book-cover-count">${items.length} ${esc(book.unit[items.length === 1 ? 0 : 1])}</span>` : ''}
@@ -179,16 +415,23 @@ export async function renderBooksView(main) {
   if (State.bookOpen) {
     const { code, key } = State.bookOpen;
     State.bookOpen = null;
-    const book = BOOKS.find(b => b.code === code);
+    const book = BOOKS.find(b => b.code === code) || (/^book-\d+$/.test(code) ? await loadWholeBook(+code.slice(5)) : null);
     if (book) { await renderBookPage(main, book, key); return; }
   }
+  // Two rows (Owner's decision, 2026-11-28): the collections made by themselves, and the whole books chosen by an Admin.
+  const whole = view.wholeBooks = await loadWholeBooks().catch(() => []);
   main.innerHTML = `
     <div class="panel">
       <h2>Books</h2>
       <p class="hint" style="margin:-4px 0 16px;">The texts of the archive read like a book, from the first page to the last.</p>
+      <h3 class="book-shelf-name">Collections</h3>
       <div class="book-shelf">${BOOKS.map(b => coverHtml(b, [], `data-book="${esc(b.code)}"`)).join('')}</div>
+      ${whole.length || isAdmin() ? '<h3 class="book-shelf-name">Whole books</h3>' : ''}
+      ${whole.length ? `<div class="book-shelf">${whole.map(b => coverHtml(b, [], `data-whole="${b.id}"`)).join('')}</div>`
+        : isAdmin() ? '<p class="hint">None yet. To make one: open a document, then More &rarr; + Book.</p>' : ''}
     </div>`;
   main.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => renderBookPage(main, BOOKS.find(x => x.code === b.dataset.book))));
+  main.querySelectorAll('[data-whole]').forEach(b => b.addEventListener('click', () => renderBookPage(main, whole.find(x => String(x.id) === b.dataset.whole))));
 }
 
 // ---------- A book: cover, Start / Continue, index by year ----------
@@ -197,14 +440,16 @@ export async function renderBooksView(main) {
 async function renderBookPage(main, book, openKey, cached = false) {
   view.main = main;
   if (!(cached && view.book === book && view.items.length)) {
-    const [loaded, bookmarkKey] = await Promise.all([loadBook(book), loadBookmark(book).catch(() => null)]);
+    const [loaded, bookmarkKey] = await Promise.all([book.whole ? loadWhole(book) : loadBook(book), loadBookmark(book).catch(() => null)]);
     view.items = loaded;
-    view.bookmarkKey = bookmarkKey && loaded.some(i => i.key === bookmarkKey) ? bookmarkKey : null;
+    view.bookmarkKey = book.whole ? nearestPage(loaded, bookmarkKey) : bookmarkKey && loaded.some(i => i.key === bookmarkKey) ? bookmarkKey : null;
+    view.marking = false;
   }
   view.book = book;
   const items = view.items;
   const marked = items.find(i => i.key === view.bookmarkKey);
-  const years = [...new Set(items.map(yearOf))];
+  const years = book.whole ? [] : [...new Set(items.map(yearOf))];
+  if (openKey && book.whole) openKey = nearestPage(items, openKey) || openKey;
   main.innerHTML = `
     <div class="panel book-page">
       <div class="btn-row start-back-row"><button class="btn secondary back-btn" id="book-back">&lsaquo; Back</button></div>
@@ -212,17 +457,20 @@ async function renderBookPage(main, book, openKey, cached = false) {
         ${coverHtml(book, items, 'tabindex="-1" aria-hidden="true"', true)}
         <div class="book-head-text">
           <h2 class="book-title">${esc(book.title)}</h2>
-          <p class="book-about">${esc(book.about)}</p>
+          ${book.title_ur ? `<div class="book-title-ur" dir="rtl" lang="ur">${esc(book.title_ur)}</div>` : ''}
+          ${book.about ? `<p class="book-about">${esc(book.about)}</p>` : ''}
+          ${book.whole && isAdmin() ? '<div class="btn-row" style="margin:0 0 10px;"><button type="button" class="btn secondary" id="book-edit">Edit the book</button></div>' : ''}
           ${items.length ? `<button class="btn big-btn" id="book-start">&#128214; ${marked ? 'Continue reading' : 'Start reading'}</button>
           ${marked ? `<div class="fp-bookmark-note" dir="auto">&#128278; Your bookmark: ${esc(itemTitle(marked))}${marked.date ? ` &middot; ${esc(dayLabel(marked.date))}` : ''}</div>` : ''}` : '<p class="empty-msg">There is nothing to read here yet.</p>'}
         </div>
       </div>
       ${items.length ? `
       <h3 class="book-index-title">Contents</h3>
-      <div class="book-years" role="navigation" aria-label="${book.order === 'title' ? 'Letters' : 'Years'}">${years.map(y => `<button type="button" class="book-year-chip" data-year="${esc(y)}">${esc(y)}</button>`).join('')}</div>
-      <div class="book-index">${indexHtml(items)}</div>` : ''}
+      ${years.length ? `<div class="book-years" role="navigation" aria-label="${book.order === 'title' ? 'Letters' : 'Years'}">${years.map(y => `<button type="button" class="book-year-chip" data-year="${esc(y)}">${esc(y)}</button>`).join('')}</div>` : ''}
+      <div class="book-index">${book.whole ? wholeIndexHtml(items) : indexHtml(items)}</div>` : ''}
     </div>`;
   document.getElementById('book-back').addEventListener('click', () => renderBooksView(main));
+  document.getElementById('book-edit')?.addEventListener('click', () => openEditBook(book));
   document.getElementById('book-start')?.addEventListener('click', () => openReader(Math.max(0, items.indexOf(marked))));
   main.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () =>
     main.querySelector(`[data-year-head="${b.dataset.year}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
@@ -310,13 +558,31 @@ async function showPage(index) {
   view.loading = true;
   view.index = index;
   const it = view.items[index];
-  document.getElementById('br-pos').textContent = view.book.order === 'title'
+  document.getElementById('br-pos').textContent = view.book.order === 'title' || it.whole
     ? `page ${index + 1} of ${view.items.length}` : `${yearOf(it)} · page ${index + 1} of ${view.items.length}`;
   document.getElementById('br-count').textContent = `${index + 1} / ${view.items.length}`;
   document.getElementById('br-prev').disabled = index === 0;
   document.getElementById('br-next').disabled = index === view.items.length - 1;
   document.getElementById('br-toc').hidden = true;
   updateBookmark();
+  if (it.whole) {
+    const body = document.getElementById('br-body');
+    body.innerHTML = wholeLeafHtml(it);
+    view.loading = false;
+    body.scrollTop = 0;
+    document.getElementById('br-mark')?.addEventListener('click', () => { view.marking = !view.marking; showPage(view.index); });
+    if (view.marking) body.querySelector('.bk-marking').addEventListener('click', e => {
+      const line = e.target.closest('[data-line]');
+      if (line) markLine(it, +line.dataset.line);
+    });
+    document.getElementById('br-report').addEventListener('click', () => {
+      State.selectedDocId = it.doc.document_id;
+      State.chatMessagePrefill = null;
+      closeReader(false);
+      window.__renderTab('chat');
+    });
+    return;
+  }
   // Urdu first; the reader's choice of language is kept for this page while the book is open.
   const lang = view.lang[it.key] || (it.urdu ? 'URD' : 'ITA');
   const doc = lang === 'URD' ? it.urdu : it.italian;
@@ -436,7 +702,7 @@ function wireReader() {
   document.getElementById('br-toc-btn').addEventListener('click', () => {
     toc.hidden = !toc.hidden;
     if (toc.hidden) return;
-    toc.innerHTML = `<div class="book-index">${indexHtml(view.items, view.index)}</div>`;
+    toc.innerHTML = `<div class="book-index">${view.book.whole ? wholeIndexHtml(view.items, view.index) : indexHtml(view.items, view.index)}</div>`;
     toc.querySelector('.current')?.scrollIntoView({ block: 'center' });
   });
   toc.addEventListener('click', e => {
@@ -484,6 +750,6 @@ window.addEventListener('popstate', () => { if (document.getElementById('book-re
 export async function lastBookBookmark() {
   const { data } = await sb.from('book_bookmarks').select('book_code,item_key,updated_at').order('updated_at', { ascending: false }).limit(1);
   const row = data && data[0];
-  const book = row && BOOKS.find(b => b.code === row.book_code);
+  const book = row && (BOOKS.find(b => b.code === row.book_code) || (/^book-\d+$/.test(row.book_code) ? await loadWholeBook(+row.book_code.slice(5)) : null));
   return book ? { book, key: row.item_key } : null;
 }

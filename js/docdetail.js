@@ -10,7 +10,8 @@ import { quiet,
   openFormationPostPopup, canReviewApplications, openTranslatePopup, nextDocumentId, logEntriesHtml,
   ACCESS_LEVELS, canManageReserved, HIDDEN_DOC_STATUSES, isMediaLinkOk, audioFileUrl, DRIVE_AUDIO_PREFIX, mountAudioPlayer, eraseMyAudioFiles,
   textDir, readerChoices, confirmPopup, promptPopup
-} from './core.js?v=20261128204303';
+} from './core.js?v=20261128210652';
+import { openBookPopup, fillDocBooks } from './books.js?v=20261128210652';
 
 function favLabel(docId) { return State.myFavorites.has(docId) ? '★ Saved ✓' : '☆ Save'; }
 
@@ -291,6 +292,7 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
       ${facts ? `<div class="doc-head-facts">${facts}</div>` : ''}
       ${doc.contained_in_document_id ? `<div class="doc-head-facts">In the magazine issue <a href="#" id="doc-contained-in">#${esc(doc.contained_in_document_id)}</a>${doc.contained_page ? `, page ${esc(doc.contained_page)}` : ''}</div>` : ''}
       <div id="doc-contains"></div>
+      <div id="doc-in-book"></div>
     </div>
     ${readerChoicesHtml(choices, media)}
     ${media.some(m => m.media_type === 'AUD' && String(m.source_document_id) === String(doc.document_id) && m.source_text_at && text?.updated_at > m.source_text_at) ? '<div class="hint">The text has been corrected since it was read aloud, so the two may differ.</div>' : ''}
@@ -311,6 +313,7 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
       <button class="btn secondary" id="doc-report-problem">Report a problem</button>
       ${State.myBoards.size > 0 && atWork && isDocPostable(doc) ? '<button class="btn secondary" id="doc-add-board">+ Board</button>' : ''}
       ${(State.isFormatore || canReviewApplications()) && atWork && isDocPostable(doc) ? '<button class="btn secondary" id="doc-add-path">+ Path</button>' : ''}
+      ${isAdmin() && atWork && !HIDDEN_DOC_STATUSES.includes(doc.workflow_status) ? '<button class="btn secondary" id="doc-add-book">+ Book</button>' : ''}
       <button class="btn secondary" id="doc-copy-link">&#128279; Copy the link</button>
     </div></details>`}
     ${canEdit ? `
@@ -459,6 +462,9 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
   if ((State.isFormatore || canReviewApplications()) && atWork && isDocPostable(doc)) {
     document.getElementById('doc-add-path').addEventListener('click', () => openFormationPostPopup({ doc, onSaved: () => {} }));
   }
+  // Whole books (192): the books this document is in, and for an Admin, making one with it.
+  fillDocBooks(document.getElementById('doc-in-book'), doc.document_id).catch(() => {});
+  document.getElementById('doc-add-book')?.addEventListener('click', () => openBookPopup(doc).catch(e => alert(e.message)));
   if (canEdit) {
     document.getElementById('doc-open-editor').addEventListener('click', () => openFullScreenEditor(doc.document_id));
     document.getElementById('doc-create-task').addEventListener('click', () => openCreateTaskPopup(doc, () => refreshDocTasksList(doc)));
