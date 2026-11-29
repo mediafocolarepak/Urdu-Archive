@@ -8,7 +8,8 @@
 // The recordings of the Work can be heard on the page. Reserved and hidden texts never appear: the database decides
 // what each person can read (row level security), and proposals and removed texts are left out here.
 
-import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261128210652';
+import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261129115603';
+import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261129115603';
 
 // A book: code (for its bookmark), category, title, the cover's author line, what a page is called, a line under the
 // title. Optional: order 'title' (A to Z, with letters, for texts that seldom have a date; otherwise by date, with
@@ -43,17 +44,116 @@ const view = { book: null, items: [], index: 0, bookmarkKey: null, userId: null,
 const PAGE_CHARS = 1600, PAGE_MAX = 2600;
 const canMarkChapters = () => isAdmin() || isCoordinator();
 const wholeOf = row => ({
-  code: 'book-' + row.id, id: row.id, whole: true, title: row.title, title_ur: row.title_ur || '', author: row.author || '',
-  about: row.about || '', cover: row.cover && row.cover !== 'blue' ? row.cover : '', coverName: row.cover || 'blue', unit: ['page', 'pages'],
+  code: 'book-' + row.id, id: row.id, whole: true, title: row.title, title_ur: row.title_ur || '', title_it: row.title_it || '', author: row.author || '',
+  about: row.about || '', coverName: row.cover || 'blue', pattern: row.pattern || 'plain', shelfId: row.shelf_id ?? null, unit: ['page', 'pages'],
   docs: (row.book_items || []).slice().sort((a, b) => a.position - b.position || a.document_id - b.document_id).map(i => i.document_id),
 });
-const WHOLE_SELECT = 'id,title,title_ur,author,about,cover,sort_order,book_items(document_id,position)';
+// Before 193 has been run the books have no Italian title, pattern or shelf: they are read without them.
+const WHOLE_SELECT = 'id,title,title_ur,title_it,author,about,cover,pattern,shelf_id,sort_order,book_items(document_id,position)';
+const WHOLE_SELECT_192 = 'id,title,title_ur,author,about,cover,sort_order,book_items(document_id,position)';
+async function selectBooks(ask) {
+  const r = await ask(WHOLE_SELECT);
+  return r.error && (r.error.code === '42703' || r.error.code === 'PGRST204') ? ask(WHOLE_SELECT_192) : r;
+}
+
+// The covers (193, Owner's request 2026-11-29): first the seven colours of the life of unity, in their order, each with
+// its aspect; then other colours. And a pattern on the cloth.
+export const COVER_COLOURS = [
+  ['red', 'Red', 'communion of goods, economy, work'], ['orange', 'Orange', 'witness and spreading'],
+  ['yellow', 'Yellow', 'union with God, prayer, formation'], ['green', 'Green', 'physical life, nature, health'],
+  ['sky', 'Sky blue', 'harmony, home, art'], ['indigo', 'Indigo', 'wisdom and study'], ['violet', 'Violet', 'unity and the means of communication'],
+  ['white', 'White'], ['blue', 'Deep blue'], ['amber', 'Amber'], ['brown', 'Brown'], ['black', 'Black'],
+];
+export const COVER_PATTERNS = [['plain', 'Plain'], ['linen', 'Linen'], ['stripes', 'Stripes'], ['dots', 'Dots'], ['checks', 'Checks'], ['diamonds', 'Diamonds'], ['waves', 'Waves']];
+const SEVEN = 7;
+
+// The shelves (193): the rows of Books, in their order. A book with no shelf of its own stays where it was before 193,
+// on Collections or Whole books. Before 193 there are just those two.
+const HOME = { collections: 'collections', whole: 'whole-books' };
+const HOME_SHELVES = [{ id: null, code: HOME.collections, title: 'Collections', title_ur: '', title_it: '' }, { id: null, code: HOME.whole, title: 'Whole books', title_ur: '', title_it: '' }];
+let shelvesCache = null;
+async function loadShelves() {
+  if (shelvesCache) return shelvesCache;
+  const { data, error } = await sb.from('book_shelves').select('id,code,title,title_ur,title_it,sort_order').order('sort_order').order('id');
+  shelvesCache = error || !data || !data.length ? { list: HOME_SHELVES, ready: false } : { list: data, ready: true };
+  return shelvesCache;
+}
+const homeShelf = (book, list) => list.find(s => s.code === (book.whole ? HOME.whole : HOME.collections));
+const shelfOf = (book, list) => list.find(s => s.id != null && String(s.id) === String(book.shelfId)) || homeShelf(book, list) || list[0];
+const notReady = error => (['PGRST205', '42P01', 'PGRST204', '42703', '23514'].includes(error.code) ? 'This is not ready yet.' : error.code === '23503' ? 'There is no document with this number.' : 'It was not saved: ' + error.message);
+
+// The cover's part of a form: the colours, the patterns, the shelf, and the cover as it will look.
+async function coverFieldsHtml(book) {
+  const sh = await loadShelves().catch(() => ({ list: HOME_SHELVES, ready: false }));
+  const swatch = ([v, l, aspect]) => `<label class="cover-swatch book-cover-${v}" title="${esc(l + (aspect ? ' – ' + aspect : ''))}"><input type="radio" name="cv-colour" value="${v}" ${v === book.coverName ? 'checked' : ''}><span class="sr-only">${esc(l)}</span></label>`;
+  const shelf = shelfOf(book, sh.list);
+  return `<fieldset class="cover-pick"><legend>The cover</legend>
+    <div class="cover-pick-row">
+      <div class="cover-pick-preview" aria-hidden="true"></div>
+      <div class="cover-pick-choices">
+        <div class="cover-pick-label">The seven colours</div>
+        <div class="cover-swatches">${COVER_COLOURS.slice(0, SEVEN).map(swatch).join('')}</div>
+        <div class="cover-pick-label">Other colours</div>
+        <div class="cover-swatches">${COVER_COLOURS.slice(SEVEN).map(swatch).join('')}</div>
+        <div class="cover-pick-name" id="cv-name" aria-live="polite"></div>
+        <div class="cover-pick-label">Pattern</div>
+        <div class="cover-swatches">${COVER_PATTERNS.map(([v, l]) => `<label class="cover-swatch cover-swatch-pat" data-pat="${v}" title="${esc(l)}"><input type="radio" name="cv-pattern" value="${v}" ${v === (book.pattern || 'plain') ? 'checked' : ''}><span class="sr-only">${esc(l)}</span></label>`).join('')}</div>
+      </div>
+    </div></fieldset>
+    ${sh.ready ? `<div class="field"><label for="cv-shelf">Shelf</label><select id="cv-shelf">${sh.list.map(s => `<option value="${s.id}" ${s === shelf ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select></div>` : ''}`;
+}
+// Draws the cover again at every change; gives back what was chosen. shelf: null when it is the book's place before 193.
+function wireCover(panel, book) {
+  const pick = name => panel.querySelector(`input[name="${name}"]:checked`)?.value;
+  const val = sel => panel.querySelector(sel)?.value.trim() || '';
+  const draw = () => {
+    const c = COVER_COLOURS.find(x => x[0] === (pick('cv-colour') || 'blue')) || COVER_COLOURS[8];
+    const p = COVER_PATTERNS.find(x => x[0] === (pick('cv-pattern') || 'plain'));
+    panel.querySelector('#cv-name').textContent = `${c[1]}${c[2] ? ' – ' + c[2] : ''} · ${p[1]}`;
+    panel.querySelectorAll('.cover-swatch-pat').forEach(el => { el.className = `cover-swatch cover-swatch-pat book-cover-${c[0]} book-pat-${el.dataset.pat}`; });
+    const look = { ...book, title: val('#be-title, #bk-title') || book.title || 'Title', title_ur: val('#be-ur'), title_it: val('#be-it, #bk-it'), author: val('#be-author, #bk-author'), coverName: c[0], pattern: p[0] };
+    panel.querySelector('.cover-pick-preview').innerHTML = coverHtml(look, [], 'tabindex="-1" disabled');
+  };
+  panel.addEventListener('input', draw);
+  panel.addEventListener('change', draw);
+  draw();
+  return {
+    colour: () => pick('cv-colour') || 'blue',
+    pattern: () => pick('cv-pattern') || 'plain',
+    shelf: () => {
+      const s = panel.querySelector('#cv-shelf');
+      if (!s || !shelvesCache?.ready) return undefined;
+      const home = homeShelf(book, shelvesCache.list);
+      return home && String(home.id) === s.value ? null : +s.value;
+    },
+  };
+}
+
+// The Collections as an Admin changed them (193_book_titles.sql): titles, author, the line about it, the colour, and the
+// documents taken out. An empty field keeps the words of BOOKS. Before 193 the Collections are as written in BOOKS.
+let settingsCache = null;
+async function loadSettings() {
+  if (settingsCache) return settingsCache;
+  const [s, o] = await Promise.all([sb.from('book_settings').select('*'), sb.from('book_left_out').select('code,document_id')]);
+  settingsCache = { byCode: new Map((s.error ? [] : s.data || []).map(r => [r.code, r])), out: o.error ? [] : o.data || [] };
+  return settingsCache;
+}
+const collectionOf = (base, set) => {
+  const s = set.byCode.get(base.code) || {};
+  return { ...base, base, title: s.title || base.title, title_ur: s.title_ur || '', title_it: s.title_it || '', author: s.author || base.author,
+    about: s.about || base.about, coverName: s.cover || base.cover || 'blue', pattern: s.pattern || 'plain', shelfId: s.shelf_id ?? null,
+    leftOut: new Set(set.out.filter(x => x.code === base.code).map(x => x.document_id)) };
+};
+async function collections() {
+  const set = await loadSettings().catch(() => ({ byCode: new Map(), out: [] }));
+  return BOOKS.map(b => collectionOf(b, set));
+}
 export async function loadWholeBooks() {
-  const { data, error } = await sb.from('books').select(WHOLE_SELECT).order('sort_order').order('title');
+  const { data, error } = await selectBooks(cols => sb.from('books').select(cols).order('sort_order').order('title'));
   return error ? [] : (data || []).map(wholeOf);
 }
 async function loadWholeBook(id) {
-  const { data, error } = await sb.from('books').select(WHOLE_SELECT).eq('id', id).maybeSingle();
+  const { data, error } = await selectBooks(cols => sb.from('books').select(cols).eq('id', id).maybeSingle());
   return error || !data ? null : wholeOf(data);
 }
 const docName = d => bare(d.en_title) || bare(d.it_title) || bare(d.ur_title) || `Document #${d.document_id}`;
@@ -174,18 +274,21 @@ export async function openBookPopup(doc) {
   const books = await loadWholeBooks();
   const inBooks = books.filter(b => b.docs.includes(doc.document_id));
   const others = books.filter(b => !b.docs.includes(doc.document_id));
-  const { panel, close } = popupShell('book-add', { width: 560, label: 'Book' });
-  const colours = [['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['amber', 'Amber']];
+  const fresh = { whole: true, title: '', coverName: 'blue', pattern: 'plain', shelfId: null, unit: ['page', 'pages'] };
+  const coverFields = await coverFieldsHtml(fresh);
+  const { panel, close } = popupShell('book-add', { width: 620, label: 'Book' });
   panel.innerHTML = `<h2 style="margin-top:0;">A book with #${esc(doc.document_id)}</h2>
     ${inBooks.length ? `<p>Already in: ${inBooks.map(b => `<b>${esc(b.title)}</b>`).join(', ')}.</p>` : ''}
     ${others.length ? `<div class="field"><label for="bk-to">Add it at the end of a book</label><div class="btn-row" style="margin:0;">
       <select id="bk-to">${others.map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}</select>
       <button type="button" class="btn secondary" id="bk-add">Add</button></div></div><h3>Or a new book</h3>` : ''}
-    <div class="field"><label for="bk-title">Title</label><input id="bk-title" maxlength="120" value="${esc(bare(doc.en_title) || bare(doc.it_title) || '')}"></div>
+    <div class="field"><label for="bk-title">Title in English</label><input id="bk-title" maxlength="120" value="${esc(bare(doc.en_title) || bare(doc.it_title) || '')}"></div>
+    <div class="field"><label for="bk-it">Title in Italian</label><input id="bk-it" lang="it" maxlength="200" value="${esc(bare(doc.it_title) || '')}"></div>
     <div class="field"><label for="bk-author">Author</label><input id="bk-author" maxlength="120" value="Chiara Lubich"></div>
-    <div class="field"><label for="bk-cover">Colour of the cover</label><select id="bk-cover">${colours.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
-    <p class="hint">The book shows in Books, under Whole books. Its pages are made by the app; the chapters are marked while reading it.</p>
+    ${coverFields}
+    <p class="hint">The book shows in Books, on its shelf. Its pages are made by the app; the chapters are marked while reading it.</p>
     <div class="btn-row" style="justify-content:flex-end;"><button type="button" class="btn secondary" id="bk-cancel">Cancel</button><button type="button" class="btn" id="bk-new">Make the book</button></div>`;
+  const cover = wireCover(panel, fresh);
   const opened = id => { close(); State.bookOpen = { code: 'book-' + id }; window.__renderTab('books'); };
   panel.querySelector('#bk-cancel').addEventListener('click', close);
   panel.querySelector('#bk-add')?.addEventListener('click', async () => {
@@ -197,8 +300,11 @@ export async function openBookPopup(doc) {
   panel.querySelector('#bk-new').addEventListener('click', async () => {
     const title = panel.querySelector('#bk-title').value.trim();
     if (!title) { alert('Please write the title of the book.'); return; }
-    const { data, error } = await sb.from('books').insert({ title, author: panel.querySelector('#bk-author').value.trim() || null, cover: panel.querySelector('#bk-cover').value }).select('id').single();
-    if (error) { alert(error.code === 'PGRST205' || error.code === '42P01' ? 'This is not ready yet.' : 'It was not saved: ' + error.message); return; }
+    const row = { title, author: panel.querySelector('#bk-author').value.trim() || null, cover: cover.colour() };
+    // The Italian title, the pattern and the shelf come with 193.
+    if (shelvesCache?.ready) Object.assign(row, { title_it: panel.querySelector('#bk-it').value.trim() || null, pattern: cover.pattern(), shelf_id: cover.shelf() ?? null });
+    const { data, error } = await sb.from('books').insert(row).select('id').single();
+    if (error) { alert(notReady(error)); return; }
     const { error: e2 } = await sb.from('book_items').insert({ book_id: data.id, document_id: doc.document_id, position: 1 });
     if (e2) { alert('The book was made, but the document was not added: ' + e2.message); return; }
     opened(data.id);
@@ -217,26 +323,90 @@ export async function fillDocBooks(box, docId) {
   }));
 }
 
+// For an Admin, on the page of a Collection (193): its titles, author, line, colour, and the documents taken out of it.
+// What fills it stays the archive itself.
+async function openEditCollection(book) {
+  const base = book.base || book;
+  let out = [...(book.leftOut || [])];
+  const named = out.length ? await withStatus(sb.from('documents').select('document_id,en_title,it_title,ur_title').in('document_id', out)) : [];
+  const byId = new Map(named.map(d => [d.document_id, d]));
+  const coverFields = await coverFieldsHtml(book);
+  const { panel, close } = popupShell('book-edit', { width: 640, label: 'Edit the book' });
+  const outHtml = () => out.map(id => `<div class="dep-member"><span dir="auto">#${id} ${esc(byId.get(id) ? docName(byId.get(id)) : '')}</span>
+      <button type="button" class="btn secondary" data-back="${id}">Put back</button></div>`).join('') || '<p class="hint">Nothing is left out.</p>';
+  panel.innerHTML = `<h2 style="margin-top:0;">Edit the book</h2>
+    <p class="hint">This book fills itself from the archive. Here you change how it looks, and you can leave out a document.</p>
+    <div class="field"><label for="be-title">Title in English</label><input id="be-title" maxlength="120" value="${esc(book.title)}"></div>
+    <div class="field"><label for="be-ur">Title in Urdu</label><input id="be-ur" dir="rtl" lang="ur" maxlength="200" value="${esc(book.title_ur)}"></div>
+    <div class="field"><label for="be-it">Title in Italian</label><input id="be-it" lang="it" maxlength="200" value="${esc(book.title_it)}"></div>
+    <div class="field"><label for="be-author">Author</label><input id="be-author" maxlength="120" value="${esc(book.author)}"></div>
+    <div class="field"><label for="be-about">A line about the book</label><textarea id="be-about" maxlength="600" rows="2">${esc(book.about)}</textarea></div>
+    ${coverFields}
+    <h3>Left out of this book</h3><div id="be-out">${outHtml()}</div>
+    <div class="btn-row"><label class="sr-only" for="be-out-n">Document number</label><input id="be-out-n" type="text" inputmode="numeric" placeholder="#1314" style="width:9ch;">
+      <button type="button" class="btn secondary" id="be-out-add">Leave out</button></div>
+    ${exportHtml(book)}
+    <div class="btn-row" style="justify-content:flex-end;margin-top:14px;"><button type="button" class="btn secondary" id="be-cancel">Cancel</button><button type="button" class="btn" id="be-save">Save</button></div>`;
+  const cover = wireCover(panel, book);
+  wireExport(panel, book);
+  let changed = false;
+  const redraw = () => { panel.querySelector('#be-out').innerHTML = outHtml(); };
+  panel.querySelector('#be-out').addEventListener('click', async e => {
+    const b = e.target.closest('[data-back]');
+    if (!b) return;
+    const { error } = await sb.from('book_left_out').delete().eq('code', base.code).eq('document_id', +b.dataset.back);
+    if (error) { alert(notReady(error)); return; }
+    out = out.filter(x => x !== +b.dataset.back); changed = true; redraw();
+  });
+  panel.querySelector('#be-out-add').addEventListener('click', async () => {
+    const n = parseInt(panel.querySelector('#be-out-n').value.replace(/\D/g, ''), 10);
+    if (!n) { alert('Please write the number of the document.'); return; }
+    if (out.includes(n)) return;
+    const { error } = await sb.from('book_left_out').insert({ code: base.code, document_id: n });
+    if (error) { alert(notReady(error)); return; }
+    const [d] = await withStatus(sb.from('documents').select('document_id,en_title,it_title,ur_title').eq('document_id', n));
+    if (d) byId.set(n, d);
+    out.push(n); changed = true; panel.querySelector('#be-out-n').value = ''; redraw();
+  });
+  const reopen = async () => { settingsCache = null; shelvesCache = null; const fresh = (await collections()).find(c => c.code === base.code); await renderBookPage(view.main, fresh || base); };
+  panel.querySelector('#be-cancel').addEventListener('click', () => { close(); if (changed) reopen(); });
+  panel.querySelector('#be-save').addEventListener('click', async () => {
+    const val = id => panel.querySelector(id).value.trim();
+    // A field like the words of the app is kept empty, so that a later change of the app reaches it.
+    const own = (v, was) => (v && v !== was ? v : null);
+    const { error } = await sb.from('book_settings').upsert({ code: base.code, title: own(val('#be-title'), base.title), title_ur: val('#be-ur') || null, title_it: val('#be-it') || null,
+      author: own(val('#be-author'), base.author), about: own(val('#be-about'), base.about), cover: own(cover.colour(), base.cover || 'blue'),
+      pattern: own(cover.pattern(), 'plain'), shelf_id: cover.shelf() ?? null, updated_at: new Date().toISOString() }, { onConflict: 'code' });
+    if (error) { alert(notReady(error)); return; }
+    close();
+    await reopen();
+  });
+}
+
 // For an Admin, on the page of a whole book: its names, its colour, its documents in order, or no book at all.
 async function openEditBook(book) {
   const docs = book.docs.length ? await withStatus(sb.from('documents').select('document_id,en_title,it_title,ur_title').in('document_id', book.docs)) : [];
   const byId = new Map(docs.map(d => [d.document_id, d]));
   let order = book.docs.slice();
-  const { panel, close } = popupShell('book-edit', { width: 600, label: 'Edit the book' });
-  const colours = [['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['amber', 'Amber']];
+  const coverFields = await coverFieldsHtml(book);
+  const { panel, close } = popupShell('book-edit', { width: 640, label: 'Edit the book' });
   const listHtml = () => order.map((id, k) => `<div class="dep-member"><span dir="auto">#${id} ${esc(byId.get(id) ? docName(byId.get(id)) : '')}</span><span class="btn-row" style="margin:0;">
       <button type="button" class="btn secondary" data-up="${k}" ${k ? '' : 'disabled'} aria-label="Up">&uarr;</button>
       <button type="button" class="btn secondary" data-down="${k}" ${k < order.length - 1 ? '' : 'disabled'} aria-label="Down">&darr;</button>
       <button type="button" class="btn secondary" data-out="${k}">Take out</button></span></div>`).join('') || '<p class="hint">No documents: add one from the card of a document, More &rarr; + Book.</p>';
   panel.innerHTML = `<h2 style="margin-top:0;">Edit the book</h2>
-    <div class="field"><label for="be-title">Title</label><input id="be-title" maxlength="120" value="${esc(book.title)}"></div>
+    <div class="field"><label for="be-title">Title in English</label><input id="be-title" maxlength="120" value="${esc(book.title)}"></div>
     <div class="field"><label for="be-ur">Title in Urdu</label><input id="be-ur" dir="rtl" lang="ur" maxlength="200" value="${esc(book.title_ur)}"></div>
+    <div class="field"><label for="be-it">Title in Italian</label><input id="be-it" lang="it" maxlength="200" value="${esc(book.title_it)}"></div>
     <div class="field"><label for="be-author">Author</label><input id="be-author" maxlength="120" value="${esc(book.author)}"></div>
     <div class="field"><label for="be-about">A line about the book</label><textarea id="be-about" maxlength="600" rows="2">${esc(book.about)}</textarea></div>
-    <div class="field"><label for="be-cover">Colour of the cover</label><select id="be-cover">${colours.map(([v, l]) => `<option value="${v}" ${v === book.coverName ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${coverFields}
     <h3>Documents, in order</h3><div id="be-docs">${listHtml()}</div>
+    ${exportHtml(book)}
     <div class="btn-row" style="justify-content:space-between;margin-top:14px;"><button type="button" class="btn danger" id="be-delete">Delete the book</button>
       <span class="btn-row" style="margin:0;"><button type="button" class="btn secondary" id="be-cancel">Cancel</button><button type="button" class="btn" id="be-save">Save</button></span></div>`;
+  const cover = wireCover(panel, book);
+  wireExport(panel, book);
   const redraw = () => { panel.querySelector('#be-docs').innerHTML = listHtml(); };
   panel.querySelector('#be-docs').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -258,9 +428,13 @@ async function openEditBook(book) {
   panel.querySelector('#be-save').addEventListener('click', async () => {
     const title = panel.querySelector('#be-title').value.trim();
     if (!title) { alert('Please write the title of the book.'); return; }
-    const { error } = await sb.from('books').update({ title, title_ur: panel.querySelector('#be-ur').value.trim() || null, author: panel.querySelector('#be-author').value.trim() || null,
-      about: panel.querySelector('#be-about').value.trim() || null, cover: panel.querySelector('#be-cover').value, updated_at: new Date().toISOString() }).eq('id', book.id);
-    if (error) { alert('It was not saved: ' + error.message); return; }
+    const row = { title, title_ur: panel.querySelector('#be-ur').value.trim() || null, author: panel.querySelector('#be-author').value.trim() || null,
+      about: panel.querySelector('#be-about').value.trim() || null, cover: cover.colour(), updated_at: new Date().toISOString() };
+    // The Italian title, the pattern and the shelf come with 193.
+    if (shelvesCache?.ready) Object.assign(row, { title_it: panel.querySelector('#be-it').value.trim() || null, pattern: cover.pattern(), shelf_id: cover.shelf() ?? null });
+    const { error } = await sb.from('books').update(row).eq('id', book.id);
+    if (error) { alert(notReady(error)); return; }
+    shelvesCache = null;
     for (const id of book.docs.filter(x => !order.includes(x))) await sb.from('book_items').delete().eq('book_id', book.id).eq('document_id', id);
     for (const [k, id] of order.entries()) if (book.docs[k] !== id) await sb.from('book_items').update({ position: k + 1 }).eq('book_id', book.id).eq('document_id', id);
     close();
@@ -268,6 +442,158 @@ async function openEditBook(book) {
     if (fresh) await renderBookPage(view.main, fresh); else renderBooksView(view.main);
   });
 }
+// ---------- The whole book as a Word file or a PDF (Owner's request, 2026-11-29) ----------
+// For an Admin, in Edit the book: the book as it is saved, from the title page to the last text, written by bookexport.js.
+// A Collection is in Urdu, or Italian where there is no Urdu (or the other way round); a text with only a recording is
+// left out. The texts are those of the archive, so the file is to be kept with care.
+const exportHtml = book => `
+    <h3>Export the whole book</h3>
+    <p class="hint">The title page, the contents, then every text in full, as the book is saved now. The file holds the texts of the archive: keep it with care.</p>
+    ${book.whole ? '' : `<div class="field"><label for="ex-lang">Texts in</label><select id="ex-lang">
+      <option value="URD">Urdu, or Italian where there is no Urdu</option><option value="ITA">Italian, or Urdu where there is no Italian</option></select></div>`}
+    <div class="btn-row"><button type="button" class="btn secondary" id="ex-word">&#128196; Word</button><button type="button" class="btn secondary" id="ex-pdf">&#128438; PDF</button></div>
+    <p class="hint" id="ex-status" aria-live="polite">PDF: the book opens in a new tab; there, choose Print, then Save as PDF.</p>`;
+
+async function bookForExport(book, lang, say) {
+  const items = view.book === book && view.items.length ? view.items : book.whole ? await loadWhole(book) : await loadBook(book);
+  const parts = [];
+  let left = 0;
+  if (book.whole) {
+    // A part begins at every chapter (and at every document, in a book of several).
+    let part = null;
+    for (const it of items) {
+      if (!part || (it.opens && it.chapter)) parts.push(part = { heading: it.opens && it.chapter ? it.chapter.title : '', notes: [], rtl: it.lang === 'URD', paras: [] });
+      for (let i = it.from; i < it.to; i++) {
+        const line = it.lines[i].trim();
+        if (!line || (it.chapterAt.has(i) && lineWords(line) === part.heading.trim())) continue;
+        part.paras.push(line);
+      }
+    }
+  } else {
+    const docOf = it => (lang === 'ITA' ? it.italian || it.urdu : it.urdu || it.italian);
+    const want = items.map(docOf).filter(d => d && !textCache.has(d.document_id));
+    for (let i = 0; i < want.length; i += 40) {
+      say(`Gathering the texts: ${Math.min(i + 40, want.length)} of ${want.length}...`);
+      const { data, error } = await sb.from('document_texts').select('document_id,body').in('document_id', want.slice(i, i + 40).map(d => d.document_id));
+      if (error) throw error;
+      (data || []).forEach(r => textCache.set(r.document_id, r.body || ''));
+    }
+    for (const it of items) {
+      const doc = docOf(it);
+      const body = doc ? textCache.get(doc.document_id) || '' : '';
+      if (!body.trim()) { left++; continue; }
+      const heading = book.monthly && it.date ? dayLabel(it.date) : titleOf(it, book);
+      const others = [it.ur, it.it, it.en].filter((t, k, a) => t && t.toLowerCase() !== heading.toLowerCase() && a.findIndex(u => u && u.toLowerCase() === t.toLowerCase()) === k);
+      const notes = [...(!book.monthly && it.date ? [dayLabel(it.date)] : []), ...others, `#${doc.document_id}`];
+      parts.push({ heading, notes, rtl: doc.language === 'URD', paras: body.split('\n').map(l => l.trim()).filter(Boolean) });
+    }
+  }
+  const cover = coverHtml(book, items, 'aria-hidden="true"').replace('<button type="button"', '<div').replace(/<\/button>\s*$/, '</div>');
+  return { book: { title: book.title, title_ur: book.title_ur, title_it: book.title_it, author: book.author, about: book.about, cover, parts: parts.filter(p => p.paras.length || p.heading) }, left };
+}
+
+function wireExport(panel, book) {
+  const status = panel.querySelector('#ex-status');
+  const say = t => { status.textContent = t; };
+  const lang = () => panel.querySelector('#ex-lang')?.value || 'URD';
+  const busy = on => panel.querySelectorAll('#ex-word, #ex-pdf').forEach(b => { b.disabled = on; });
+  const done = (left, what) => say(`${what}${left ? ` ${left} ${left === 1 ? 'page has' : 'pages have'} no written text yet and ${left === 1 ? 'is' : 'are'} not in it.` : ''}`);
+  panel.querySelector('#ex-word').addEventListener('click', async () => {
+    busy(true); say('Preparing the book...');
+    try {
+      const { book: out, left } = await bookForExport(book, lang(), say);
+      const size = downloadDocx(out);
+      done(left, `The Word file is ready (${Math.max(1, Math.round(size / 1024))} KB): look in your downloads.`);
+    } catch (e) { say('It did not work: ' + (e.message || e)); } finally { busy(false); }
+  });
+  panel.querySelector('#ex-pdf').addEventListener('click', async () => {
+    const tab = openPrintTab();
+    if (!tab) { say('The browser did not open the new tab. Please allow pop-ups for DUA, then try again.'); return; }
+    busy(true); say('Preparing the book...');
+    try {
+      const { book: out, left } = await bookForExport(book, lang(), say);
+      await fillPrintTab(tab, out);
+      done(left, 'The book is open in a new tab: choose Print, then Save as PDF.');
+    } catch (e) { tab.close(); say('It did not work: ' + (e.message || e)); } finally { busy(false); }
+  });
+}
+
+// For an Admin (193): the shelves of Books - a new one, its names in three languages, its place, or no shelf at all.
+// Collections and Whole books always stay: a book with no shelf of its own goes there. Books behind the window are drawn
+// again at every change.
+async function openShelves() {
+  const sh = await loadShelves();
+  let shelves = sh.list.map(s => ({ ...s })), editing = null; // null: no form open; 0: a new shelf; otherwise the shelf's id
+  const { panel, close } = popupShell('book-shelves', { width: 620, label: 'Shelves' });
+  const isHome = s => Object.values(HOME).includes(s.code);
+  const countOf = s => (view.shelfAll || []).filter(b => String(shelfOf(b, shelves)?.id) === String(s.id)).length;
+  const names = s => `<b>${esc(s.title)}</b>${s.title_ur ? ` <span class="book-shelf-ur" dir="rtl" lang="ur">${esc(s.title_ur)}</span>` : ''}${s.title_it ? ` <span class="book-shelf-it" lang="it">${esc(s.title_it)}</span>` : ''}`;
+  const formHtml = () => {
+    const s = shelves.find(x => x.id === editing) || { title: '', title_ur: '', title_it: '' };
+    return `<div class="shelf-form"><h3 style="margin-top:0;">${editing ? 'Change the shelf' : 'A new shelf'}</h3>
+      <div class="field"><label for="sh-title">Name in English</label><input id="sh-title" maxlength="80" value="${esc(s.title)}"></div>
+      <div class="field"><label for="sh-ur">Name in Urdu</label><input id="sh-ur" dir="rtl" lang="ur" maxlength="120" value="${esc(s.title_ur || '')}"></div>
+      <div class="field"><label for="sh-it">Name in Italian</label><input id="sh-it" lang="it" maxlength="120" value="${esc(s.title_it || '')}"></div>
+      <div class="btn-row" style="justify-content:flex-end;"><button type="button" class="btn secondary" id="sh-cancel">Cancel</button><button type="button" class="btn" id="sh-save">Save</button></div></div>`;
+  };
+  const draw = () => {
+    panel.innerHTML = `<h2 style="margin-top:0;">Shelves</h2>
+      <p class="hint">The rows of Books, in this order. To put a book on a shelf: open the book, then Edit the book.</p>
+      <div id="sh-list">${shelves.map((s, k) => { const n = countOf(s); return `<div class="dep-member shelf-row"><span dir="auto">${names(s)}<br><span class="hint">${n} ${n === 1 ? 'book' : 'books'}</span></span>
+        <span class="btn-row" style="margin:0;">
+          <button type="button" class="btn secondary" data-up="${k}" ${k ? '' : 'disabled'} aria-label="Up">&uarr;</button>
+          <button type="button" class="btn secondary" data-down="${k}" ${k < shelves.length - 1 ? '' : 'disabled'} aria-label="Down">&darr;</button>
+          <button type="button" class="btn secondary" data-edit="${s.id}">Change</button>
+          ${isHome(s) ? '' : `<button type="button" class="btn danger" data-del="${s.id}">Take away</button>`}</span></div>`; }).join('')}</div>
+      ${editing === null ? '<div class="btn-row"><button type="button" class="btn" id="sh-add">+ A new shelf</button></div>' : formHtml()}
+      <div class="btn-row" style="justify-content:flex-end;margin-top:14px;"><button type="button" class="btn secondary" id="sh-close">Close</button></div>`;
+    if (editing !== null) panel.querySelector('#sh-title').focus();
+  };
+  const after = async () => { shelvesCache = null; await renderBooksView(view.main); draw(); };
+  panel.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'sh-close') { close(); return; }
+    if (b.id === 'sh-add') { editing = 0; draw(); return; }
+    if (b.id === 'sh-cancel') { editing = null; draw(); return; }
+    if (b.dataset.edit) { editing = +b.dataset.edit; draw(); return; }
+    if (b.id === 'sh-save') {
+      const val = sel => panel.querySelector(sel).value.trim();
+      const row = { title: val('#sh-title'), title_ur: val('#sh-ur') || null, title_it: val('#sh-it') || null };
+      if (!row.title) { alert('Please write the name of the shelf in English.'); return; }
+      const r = editing
+        ? await sb.from('book_shelves').update(row).eq('id', editing).select('*').single()
+        : await sb.from('book_shelves').insert({ ...row, sort_order: Math.max(0, ...shelves.map(s => s.sort_order || 0)) + 10 }).select('*').single();
+      if (r.error) { alert(notReady(r.error)); return; }
+      if (editing) Object.assign(shelves.find(s => s.id === editing), row); else shelves.push(r.data);
+      editing = null;
+      await after();
+      return;
+    }
+    if (b.dataset.up || b.dataset.down) {
+      const k = +(b.dataset.up ?? b.dataset.down), j = b.dataset.up ? k - 1 : k + 1;
+      [shelves[j], shelves[k]] = [shelves[k], shelves[j]];
+      for (const [i, s] of shelves.entries()) {
+        if (s.sort_order === (i + 1) * 10) continue;
+        const { error } = await sb.from('book_shelves').update({ sort_order: (i + 1) * 10 }).eq('id', s.id);
+        if (error) { alert(notReady(error)); return; }
+        s.sort_order = (i + 1) * 10;
+      }
+      await after();
+      return;
+    }
+    if (b.dataset.del) {
+      const s = shelves.find(x => String(x.id) === b.dataset.del), n = countOf(s);
+      if (!await confirmPopup(`Take away the shelf "${s.title}"?${n ? ` Its ${n === 1 ? 'book goes' : n + ' books go'} back to Collections or Whole books.` : ''} No book is deleted.`, { danger: true, confirmLabel: 'Take away' })) return;
+      const { error } = await sb.from('book_shelves').delete().eq('id', s.id);
+      if (error) { alert(notReady(error)); return; }
+      shelves = shelves.filter(x => x !== s);
+      await after();
+    }
+  });
+  draw();
+}
+
 const textCache = new Map();
 
 // ---------- Reading the book from the archive ----------
@@ -304,7 +630,7 @@ async function loadBook(book) {
     rows.push(...page);
     if (page.length < 1000) break;
   }
-  const docs = rows.filter(d => !HIDDEN_DOC_STATUSES.includes(d.workflow_status));
+  const docs = rows.filter(d => !HIDDEN_DOC_STATUSES.includes(d.workflow_status) && !(book.leftOut && book.leftOut.has(d.document_id)));
   // Which texts have a body, and which recordings have a file: asked in groups, without the texts themselves.
   const textIds = new Set();
   const textDocs = docs.filter(d => (d.media_type || 'DOC') === 'DOC');
@@ -397,11 +723,12 @@ function coverHtml(book, items, attrs = '', big = false) {
   const years = items.filter(i => i.date).map(i => i.date.slice(0, 4)).sort();
   const span = years.length ? (years[0] === years[years.length - 1] ? years[0] : `${years[0]} – ${years[years.length - 1]}`) : '';
   return `
-    <button type="button" class="book-cover${big ? ' book-cover-big' : ''}${book.cover ? ` book-cover-${book.cover}` : ''}" ${attrs}>
+    <button type="button" class="book-cover${big ? ' book-cover-big' : ''} book-cover-${esc(book.coverName || 'blue')}${book.pattern && book.pattern !== 'plain' ? ` book-pat-${esc(book.pattern)}` : ''}" ${attrs}>
       <span class="book-cover-frame">
         <span class="book-cover-author">${esc(book.author)}</span>
         <span class="book-cover-title book-cover-title-${book.title.length <= 8 ? 's' : book.title.length <= 12 ? 'm' : 'l'}">${esc(book.title).replace(/-/g, '\u2011')}</span>
         ${book.title_ur ? `<span class="book-cover-ur" dir="rtl" lang="ur">${esc(book.title_ur)}</span>` : ''}
+        ${book.title_it ? `<span class="book-cover-it" lang="it">${esc(book.title_it)}</span>` : ''}
         <span class="book-cover-rule" aria-hidden="true"></span>
         ${span ? `<span class="book-cover-years">${esc(span)}</span>` : ''}
         ${items.length ? `<span class="book-cover-count">${items.length} ${esc(book.unit[items.length === 1 ? 0 : 1])}</span>` : ''}
@@ -415,22 +742,28 @@ export async function renderBooksView(main) {
   if (State.bookOpen) {
     const { code, key } = State.bookOpen;
     State.bookOpen = null;
-    const book = BOOKS.find(b => b.code === code) || (/^book-\d+$/.test(code) ? await loadWholeBook(+code.slice(5)) : null);
+    const book = (await collections()).find(b => b.code === code) || (/^book-\d+$/.test(code) ? await loadWholeBook(+code.slice(5)) : null);
     if (book) { await renderBookPage(main, book, key); return; }
   }
-  // Two rows (Owner's decision, 2026-11-28): the collections made by themselves, and the whole books chosen by an Admin.
-  const whole = view.wholeBooks = await loadWholeBooks().catch(() => []);
+  // The shelves (Owner's decisions, 2026-11-28 and 2026-11-29): first Collections and Whole books, then those an Admin
+  // adds. On a shelf, the collections first, then the whole books. An empty shelf is seen only by an Admin.
+  shelvesCache = null;
+  const [whole, cols, sh] = await Promise.all([loadWholeBooks().catch(() => []), collections(), loadShelves().catch(() => ({ list: HOME_SHELVES, ready: false }))]);
+  view.wholeBooks = whole;
+  const all = [...cols, ...whole];
+  const rows = sh.list.map(s => ({ s, books: all.filter(b => shelfOf(b, sh.list) === s) })).filter(r => r.books.length || isAdmin());
+  const emptyHint = s => (s.code === HOME.whole ? 'None yet. To make one: open a document, then More &rarr; + Book.' : 'No books on this shelf yet. To put one here: open the book, then Edit the book, and choose this shelf.');
   main.innerHTML = `
     <div class="panel">
-      <h2>Books</h2>
+      <div class="books-top"><h2>Books</h2>${isAdmin() && sh.ready ? '<button type="button" class="btn secondary" id="books-shelves">Shelves</button>' : ''}</div>
       <p class="hint" style="margin:-4px 0 16px;">The texts of the archive read like a book, from the first page to the last.</p>
-      <h3 class="book-shelf-name">Collections</h3>
-      <div class="book-shelf">${BOOKS.map(b => coverHtml(b, [], `data-book="${esc(b.code)}"`)).join('')}</div>
-      ${whole.length || isAdmin() ? '<h3 class="book-shelf-name">Whole books</h3>' : ''}
-      ${whole.length ? `<div class="book-shelf">${whole.map(b => coverHtml(b, [], `data-whole="${b.id}"`)).join('')}</div>`
-        : isAdmin() ? '<p class="hint">None yet. To make one: open a document, then More &rarr; + Book.</p>' : ''}
+      ${rows.map(({ s, books }) => `
+      <h3 class="book-shelf-name">${esc(s.title)}${s.title_ur ? ` <span class="book-shelf-ur" dir="rtl" lang="ur">${esc(s.title_ur)}</span>` : ''}${s.title_it ? ` <span class="book-shelf-it" lang="it">${esc(s.title_it)}</span>` : ''}</h3>
+      ${books.length ? `<div class="book-shelf">${books.map(b => coverHtml(b, [], b.whole ? `data-whole="${b.id}"` : `data-book="${esc(b.code)}"`)).join('')}</div>` : `<p class="hint">${emptyHint(s)}</p>`}`).join('')}
     </div>`;
-  main.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => renderBookPage(main, BOOKS.find(x => x.code === b.dataset.book))));
+  view.shelfAll = all;
+  document.getElementById('books-shelves')?.addEventListener('click', () => openShelves());
+  main.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => renderBookPage(main, cols.find(x => x.code === b.dataset.book))));
   main.querySelectorAll('[data-whole]').forEach(b => b.addEventListener('click', () => renderBookPage(main, whole.find(x => String(x.id) === b.dataset.whole))));
 }
 
@@ -458,8 +791,9 @@ async function renderBookPage(main, book, openKey, cached = false) {
         <div class="book-head-text">
           <h2 class="book-title">${esc(book.title)}</h2>
           ${book.title_ur ? `<div class="book-title-ur" dir="rtl" lang="ur">${esc(book.title_ur)}</div>` : ''}
+          ${book.title_it ? `<div class="book-title-it" lang="it">${esc(book.title_it)}</div>` : ''}
           ${book.about ? `<p class="book-about">${esc(book.about)}</p>` : ''}
-          ${book.whole && isAdmin() ? '<div class="btn-row" style="margin:0 0 10px;"><button type="button" class="btn secondary" id="book-edit">Edit the book</button></div>' : ''}
+          ${isAdmin() ? '<div class="btn-row" style="margin:0 0 10px;"><button type="button" class="btn secondary" id="book-edit">Edit the book</button></div>' : ''}
           ${items.length ? `<button class="btn big-btn" id="book-start">&#128214; ${marked ? 'Continue reading' : 'Start reading'}</button>
           ${marked ? `<div class="fp-bookmark-note" dir="auto">&#128278; Your bookmark: ${esc(itemTitle(marked))}${marked.date ? ` &middot; ${esc(dayLabel(marked.date))}` : ''}</div>` : ''}` : '<p class="empty-msg">There is nothing to read here yet.</p>'}
         </div>
@@ -470,7 +804,7 @@ async function renderBookPage(main, book, openKey, cached = false) {
       <div class="book-index">${book.whole ? wholeIndexHtml(items) : indexHtml(items)}</div>` : ''}
     </div>`;
   document.getElementById('book-back').addEventListener('click', () => renderBooksView(main));
-  document.getElementById('book-edit')?.addEventListener('click', () => openEditBook(book));
+  document.getElementById('book-edit')?.addEventListener('click', () => (book.whole ? openEditBook(book) : openEditCollection(book)));
   document.getElementById('book-start')?.addEventListener('click', () => openReader(Math.max(0, items.indexOf(marked))));
   main.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () =>
     main.querySelector(`[data-year-head="${b.dataset.year}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
@@ -750,6 +1084,6 @@ window.addEventListener('popstate', () => { if (document.getElementById('book-re
 export async function lastBookBookmark() {
   const { data } = await sb.from('book_bookmarks').select('book_code,item_key,updated_at').order('updated_at', { ascending: false }).limit(1);
   const row = data && data[0];
-  const book = row && (BOOKS.find(b => b.code === row.book_code) || (/^book-\d+$/.test(row.book_code) ? await loadWholeBook(+row.book_code.slice(5)) : null));
+  const book = row && ((await collections()).find(b => b.code === row.book_code) || (/^book-\d+$/.test(row.book_code) ? await loadWholeBook(+row.book_code.slice(5)) : null));
   return book ? { book, key: row.item_key } : null;
 }

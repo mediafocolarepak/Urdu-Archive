@@ -807,17 +807,17 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 /* The cover: a real book's look - deep blue, a gold frame, the title in a serif type. */
 .book-shelf { display: flex; flex-wrap: wrap; gap: 22px; padding: 6px 2px 10px; }
 .book-cover { width: 200px; aspect-ratio: 3 / 4; padding: 12px; border: 0; border-radius: 4px 12px 12px 4px; cursor: pointer; font: inherit; text-align: center;
-  background: linear-gradient(150deg, #2a5f92 0%, #1b416b 55%, #0f2742 100%); color: #f6e7c1;
+  background: var(--bk-pat, none), var(--bk-bg); color: var(--bk-ink);
   box-shadow: inset 7px 0 0 rgba(0, 0, 0, .28), inset 9px 0 0 rgba(255, 255, 255, .08), 0 10px 24px rgba(0, 0, 0, .28), 0 2px 4px rgba(0, 0, 0, .2);
   transition: transform .18s ease, box-shadow .18s ease; }
 .book-cover:hover, .book-cover:focus-visible { transform: translateY(-4px) rotate(-1deg); box-shadow: inset 7px 0 0 rgba(0, 0, 0, .28), 0 16px 30px rgba(0, 0, 0, .32); }
 .book-cover-frame { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 10px 14px;
-  border: 2px solid #d9b45a; outline: 1px solid rgba(217, 180, 90, .55); outline-offset: -7px; border-radius: 2px; }
-.book-cover-author { font-family: Georgia, "Times New Roman", serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #e6cf94; }
-.book-cover-title { white-space: normal; font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 700; line-height: 1.1; color: #fff3d6; text-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
-.book-cover-rule { width: 46%; height: 2px; background: linear-gradient(90deg, transparent, #d9b45a, transparent); margin: 2px 0; }
-.book-cover-years { font-family: Georgia, "Times New Roman", serif; font-size: 16px; color: #f6e7c1; }
-.book-cover-count { font-size: 12.5px; color: #e6cf94; }
+  border: 2px solid var(--bk-gold); outline: 1px solid color-mix(in srgb, var(--bk-gold) 55%, transparent); outline-offset: -7px; border-radius: 2px; }
+.book-cover-author { font-family: Georgia, "Times New Roman", serif; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--bk-soft); }
+.book-cover-title { white-space: normal; font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--bk-title); text-shadow: var(--bk-shadow); }
+.book-cover-rule { width: 46%; height: 2px; background: linear-gradient(90deg, transparent, var(--bk-gold), transparent); margin: 2px 0; }
+.book-cover-years { font-family: Georgia, "Times New Roman", serif; font-size: 16px; color: var(--bk-ink); }
+.book-cover-count { font-size: 12.5px; color: var(--bk-soft); }
 .book-cover-big { width: 210px; cursor: default; }
 .book-cover-big:hover { transform: none; }
 /* A book's page: the cover beside the title and the main button, then the contents. */
@@ -871,9 +871,6 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 .book-strip-text span { font-size: 14px; color: #e6cf94; }
 .book-strip .start-chevron { color: #d9b45a; font-size: 28px; }
 
-/* Each book its own colour on the shelf (2026-11-24): Meditations green, Stories of the early days red. */
-.book-cover.book-cover-green { background: linear-gradient(150deg, #2f7d5b 0%, #1d5641 55%, #0e3426 100%); }
-.book-cover.book-cover-red { background: linear-gradient(150deg, #9c3f3a 0%, #6f2527 55%, #451418 100%); }
 
 /* The title's size follows its length (js/books.js coverHtml): short, medium, long. */
 .book-cover-title-s { font-size: 30px; }
@@ -882,8 +879,7 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 .book-cover-big .book-cover-title-s { font-size: 32px; }
 .book-cover-big .book-cover-title-m { font-size: 24px; }
 .book-cover-big .book-cover-title-l { font-size: 24px; }
-/* Word of Life (2026-11-24): an amber cover, and the verse large in a gold frame before the commentary. */
-.book-cover.book-cover-amber { background: linear-gradient(150deg, #b8731a 0%, #8a4f0c 55%, #5c3205 100%); }
+/* Word of Life (2026-11-24): the verse large in a gold frame before the commentary. */
 .book-verse { margin: 18px auto 6px; max-width: 40em; padding: 16px 20px; border: 2px solid #d9b45a; border-radius: 12px; background: var(--accent-soft); font-size: 24px; line-height: 2; text-align: center; font-weight: 600; }
 .book-verse[lang="ur"] { font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif; font-weight: 400; font-size: 25px; line-height: 2.2; }
 .book-verse cite { display: block; margin-top: 4px; font-style: normal; font-size: 17px; color: var(--ink-soft); }
@@ -1209,6 +1205,10 @@ body.at-desk .toast-notification { display: none; }
 .book-shelf-name:first-of-type { margin-top: 4px; }
 .book-cover-ur { font-family: 'Noto Nastaliq Urdu', serif; font-size: 15px; line-height: 2; margin-top: 4px; }
 .book-title-ur { font-family: 'Noto Nastaliq Urdu', serif; font-size: 22px; line-height: 2.1; margin: -4px 0 6px; }
+.book-title-it { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 17px; color: var(--ink-soft); margin: 0 0 8px; }
+.book-cover-it { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 12.5px; line-height: 1.3; margin-top: 2px; opacity: .9; }
+.book-cover-big .book-cover-it { font-size: 15px; }
+.book-cover-big .book-cover-ur { font-size: 18px; }
 .bk-chapter { display: block; font-weight: 700; font-size: 1.15em; margin: .6em 0 .3em; color: var(--sec, var(--accent)); }
 .bk-marking .bk-line, .bk-marking .bk-chapter { cursor: pointer; border-radius: 4px; }
 .bk-marking .bk-line:hover, .bk-marking .bk-line:focus { background: var(--accent-soft); outline: 1px dashed var(--line); }
@@ -1478,3 +1478,53 @@ table.dep-table tbody tr { cursor: default; }
   .fw-table td[data-h="#"]::before { content: ""; }
   .fw-table td.fw-title { padding-right: 44px; }
 }
+
+/* The colours of the covers (193, 2026-11-29): the seven colours of the life of unity, then white, deep blue, amber, brown
+   and black. Each colour gives the cloth, the letters, the gold of the frame and the lines of the pattern; the light
+   covers (yellow, sky blue, white) have dark letters. Deep blue is the first cover, and the colour of a book with none. */
+.book-cover, .cover-swatch { --bk-bg: linear-gradient(150deg, #2a5f92 0%, #1b416b 55%, #0f2742 100%); --bk-title: #fff3d6; --bk-ink: #f6e7c1; --bk-soft: #e6cf94; --bk-gold: #d9b45a;
+  --bk-shadow: 0 2px 6px rgba(0, 0, 0, .35); --bk-line: rgba(255, 255, 255, .07); --bk-dot: rgba(255, 255, 255, .15); }
+.book-cover-red { --bk-bg: linear-gradient(150deg, #a8403a 0%, #75252a 55%, #471418 100%); }
+.book-cover-orange { --bk-bg: linear-gradient(150deg, #d77a2a 0%, #a8521a 55%, #6e3110 100%); }
+.book-cover-yellow { --bk-bg: linear-gradient(150deg, #f8df76 0%, #edc443 55%, #d29f22 100%); --bk-title: #33240a; --bk-ink: #3f2e0a; --bk-soft: #5c4410; --bk-gold: #8a6414;
+  --bk-shadow: 0 1px 0 rgba(255, 255, 255, .45); --bk-line: rgba(80, 50, 0, .08); --bk-dot: rgba(80, 50, 0, .16); }
+.book-cover-green { --bk-bg: linear-gradient(150deg, #2f7d5b 0%, #1d5641 55%, #0e3426 100%); }
+.book-cover-sky { --bk-bg: linear-gradient(150deg, #a6d8f2 0%, #71b9e2 55%, #4897c8 100%); --bk-title: #0b2840; --bk-ink: #10314c; --bk-soft: #1c4566; --bk-gold: #1f5480;
+  --bk-shadow: 0 1px 0 rgba(255, 255, 255, .4); --bk-line: rgba(0, 40, 80, .08); --bk-dot: rgba(0, 40, 80, .15); }
+.book-cover-indigo { --bk-bg: linear-gradient(150deg, #4f4bab 0%, #34307f 55%, #1d1a52 100%); }
+.book-cover-violet { --bk-bg: linear-gradient(150deg, #8f50aa 0%, #67327f 55%, #401c54 100%); }
+.book-cover-white { --bk-bg: linear-gradient(150deg, #fdfbf6 0%, #f1ebde 55%, #ddd2bc 100%); --bk-title: #2a2216; --bk-ink: #3a3020; --bk-soft: #6a5634; --bk-gold: #a8842f;
+  --bk-shadow: none; --bk-line: rgba(90, 70, 30, .07); --bk-dot: rgba(90, 70, 30, .14); }
+.book-cover-amber { --bk-bg: linear-gradient(150deg, #b8731a 0%, #8a4f0c 55%, #5c3205 100%); }
+.book-cover-brown { --bk-bg: linear-gradient(150deg, #86593a 0%, #5c3b22 55%, #372111 100%); }
+.book-cover-black { --bk-bg: linear-gradient(150deg, #47474d 0%, #27272c 55%, #101013 100%); }
+/* The patterns on the cloth: drawn by the browser, no pictures to load. */
+.book-pat-linen { --bk-pat: repeating-linear-gradient(0deg, var(--bk-line) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, var(--bk-line) 0 1px, transparent 1px 3px); }
+.book-pat-stripes { --bk-pat: repeating-linear-gradient(135deg, var(--bk-dot) 0 5px, transparent 5px 15px); }
+.book-pat-dots { --bk-pat: radial-gradient(circle, var(--bk-dot) 0 1.8px, transparent 2.4px) 0 0 / 14px 14px; }
+.book-pat-checks { --bk-pat: repeating-linear-gradient(0deg, var(--bk-line) 0 11px, transparent 11px 22px), repeating-linear-gradient(90deg, var(--bk-line) 0 11px, transparent 11px 22px); }
+.book-pat-diamonds { --bk-pat: repeating-linear-gradient(45deg, var(--bk-dot) 0 1.5px, transparent 1.5px 14px), repeating-linear-gradient(-45deg, var(--bk-dot) 0 1.5px, transparent 1.5px 14px); }
+.book-pat-waves { --bk-pat: radial-gradient(circle at 50% 100%, transparent 0 7px, var(--bk-dot) 7px 8.6px, transparent 9.2px) 0 0 / 20px 10px; }
+/* Choosing the cover: round colours, square patterns, the cover as it will look beside them. */
+.cover-pick { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 12px; margin: 0 0 14px; }
+.cover-pick legend { font-weight: 600; padding: 0 6px; }
+.cover-pick-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.cover-pick-preview { flex: 0 0 120px; width: 120px; height: 160px; overflow: hidden; }
+.cover-pick-preview .book-cover { transform: scale(.6); transform-origin: top left; pointer-events: none; }
+.cover-pick-choices { flex: 1 1 280px; min-width: 0; }
+.cover-pick-label { font-size: 14px; color: var(--ink-soft); margin: 6px 0 4px; }
+.cover-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.cover-swatch { position: relative; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; background: var(--bk-pat, none), var(--bk-bg);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.cover-swatch-pat { border-radius: 6px; width: 38px; height: 38px; }
+.cover-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cover-swatch:has(input:checked) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cover-swatch:has(input:focus-visible) { outline: 3px dashed var(--accent); outline-offset: 2px; }
+.cover-pick-name { font-size: 14.5px; margin: 6px 0 2px; min-height: 1.4em; }
+/* The shelves (193): the names in three languages; the Admin's Shelves window. */
+.books-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.books-top h2 { margin-bottom: 8px; }
+.book-shelf-ur { font-family: 'Noto Nastaliq Urdu', serif; font-weight: 400; font-size: 17px; line-height: 2; margin-left: 10px; }
+.book-shelf-it { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 15px; margin-left: 10px; }
+.shelf-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.shelf-form { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
