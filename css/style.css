@@ -985,6 +985,7 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { width: 20px; height: 
 .is-operator.place-home .work-toast, .is-operator.at-work .work-toast, .is-leader.place-home .work-toast, .is-leader.at-work .work-toast { display: none; }
 /* The Overview of Admins and Coordinators (overview.js) */
 #main[data-section="archivetools"] { --sec: var(--c-work); --sec-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h18v4H3zM5%208v12h14V8M10%2012h4%22%2F%3E%3C%2Fsvg%3E"); }
+#main[data-section="wordoflife"] { --sec: var(--c-work); --sec-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%208a4%204%200%201%200%200%208%204%204%200%200%200%200-8zM12%202v2M12%2020v2M4.9%204.9l1.4%201.4M17.7%2017.7l1.4%201.4M2%2012h2M20%2012h2M4.9%2019.1l1.4-1.4M17.7%206.3l1.4-1.4%22%2F%3E%3C%2Fsvg%3E"); }
 #main[data-section="work"] { --sec-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%208h16v11H4zM9%208V5h6v3M4%2013h16%22%2F%3E%3C%2Fsvg%3E"); }
 .ov-head h2 { margin: 0; }
 .ov-head .hint { margin: 4px 0 0; font-size: 16px; }
@@ -1528,3 +1529,22 @@ table.dep-table tbody tr { cursor: default; }
 .book-shelf-it { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 15px; margin-left: 10px; }
 .shelf-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .shelf-form { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+
+/* ---------- Word of Life on Home (wordoflife.js, 194) ---------- */
+.wol-warn { color: var(--st-amber); font-weight: 600; margin: 6px 0; }
+.wol-now .doc-trio { margin: 8px 0; }
+.wol-badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wol-months { display: grid; gap: 10px; }
+.wol-month { display: grid; grid-template-columns: 170px 1fr auto; gap: 12px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.wol-month-this { border-color: var(--c-work); border-width: 2px; }
+.wol-month-name { display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+.wol-month-body .doc-trio { margin-top: 6px; }
+.wol-month-btns { margin: 0; justify-content: flex-end; }
+.wol-list { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; margin: 10px 0; }
+.wol-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.wol-pick-no { opacity: .65; }
+@media (max-width: 700px) {
+  .wol-month { grid-template-columns: 1fr; }
+  .wol-month-btns { justify-content: flex-start; }
+  .wol-pick { flex-direction: column; align-items: stretch; }
+}

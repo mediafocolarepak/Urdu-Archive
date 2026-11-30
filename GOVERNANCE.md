@@ -1,7 +1,10 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.29 (2026-11-27) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.30 (2026-11-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.30:** the Word of Life on Home (§5.17, migrations 194–195): Coordinators and Admins choose, month by
+month, the Urdu Word of Life that Home and the landing page show; a month nobody chose stays automatic, as before.
 
 **What changed in v1.29:** Find work to do (§5.22, migration 186): ready searches of what is missing in the archive, for Admins,
 Coordinators and department leads, to print, to download for Excel and to turn into tasks; task categories Urdu to English and Typing.
@@ -1008,6 +1011,11 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
   Life keeps its own month. Issue records don't exist yet: they are added as proposals as their PDFs are ready.
 - **Data cleaned:** periods holding a page (`2001-04p.7`) now hold only the month. The page stays in the issue
   field, and the old values are in the log.
+- **The Word of Life on Home** (Owner's request, 2026-11-30, migration 194): in **My work → Word of Life on Home**
+  a Coordinator or an Admin chooses, for this month or in advance, the Urdu document that Home and the landing page
+  show (`word_of_life_months`, one per month; who chose and when are written by the database). A month nobody chose
+  is automatic: the Urdu Word of Life of the latest month with a typed text. A choice that can no longer be shown
+  (deleted, reserved, not published, no text) falls back to automatic by itself. Months follow Pakistan time.
 
 ### 5.18 Help: guides by activity (migration 116)
 
