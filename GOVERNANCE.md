@@ -1,7 +1,11 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.30 (2026-11-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.31 (2026-12-01) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.31:** Record reading (§5.16, migrations 196–197): a text is recorded from where it is read,
+with Record reading beside Read, instead of from a Read aloud page nobody understood; one's own recordings are in My Profile;
+the consent is in Urdu too.
 
 **What changed in v1.30:** the Word of Life on Home (§5.17, migrations 194–195): Coordinators and Admins choose, month by
 month, the Urdu Word of Life that Home and the landing page show; a month nobody chose stays automatic, as before.
@@ -972,7 +976,7 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
   `ALE` transcriptions wait until they are reread. Not reserved texts: those are recorded by the team through
   the proposal form. One published reading per text; a Coordinator or Admin may have a new one replace it.
 - **Consent:** accepted once, per version of the wording, and logged. The name shown comes from the person's
-  profile. The first wording is English only until the Owner gives the Urdu.
+  profile. Since 2026-12-01 (migration 196) the wording is in Urdu and English, chosen with the usual اردو / EN buttons.
 - **Holding a text:** 7 days, so two people don't read the same one. A first reading is limited to 4,000
   characters and one text at a time; after the first approved reading, 20,000 characters and three texts.
 - **Recording:** in the browser, with a 10-second trial, pause and the text on screen, or by uploading a file.
@@ -981,6 +985,12 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
   §1 principle 3). Revisors of written texts don't review readings, since judging a voice is a different
   skill. OK, OK with a note, record again (no consequences) or not accepted (the text is free again). Claims,
   reminders, overdue marks and the log are those of proposals (§5.14), in their own queue.
+- **Where (Owner's decision, 2026-12-01):** Read aloud was not used, because nobody understood how. Now a text is
+  recorded from where it is read: **🎤 Record reading** beside **Read** on the document card and in the large reading
+  view, only where the rules above allow it (a text too long for a first reading shows it, and says why). Pressing it
+  holds the text at once. One's own recordings, held texts and the consent are in **My Profile → My recordings**. The
+  Read aloud tile and the list of texts waiting for a voice are gone; those who listen find the queue in **My work →
+  Recordings**. The rules themselves did not change.
 - **The reader's name stays off the review screens,** though a voice can be recognised, and a technical person
   could read it through the API. It is meant to keep the review on the voice, not as a guarantee.
 - **Withdrawing consent:** from the same section, or by Admin on request. Every reading of that person leaves

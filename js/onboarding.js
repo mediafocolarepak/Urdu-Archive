@@ -5,9 +5,9 @@
 // Since 2026-11-23 (Owner's request) Home starts with the Word of Life of the month, as the landing page does, and with
 // "Continue" tiles: the last document opened on this device, and the formation path being read.
 
-import { sb, State, esc } from './core.js?v=20261130151418';
-import { openWordOfLifeReading } from './docdetail.js?v=20261130151418';
-import { lastBookBookmark } from './books.js?v=20261130151418';
+import { sb, State, esc } from './core.js?v=20261201222831';
+import { openWordOfLifeReading } from './docdetail.js?v=20261201222831';
+import { lastBookBookmark } from './books.js?v=20261201222831';
 
 // The Urdu names are the ones of the Urdu guides (Documentazione/guide-help/ur1.mjs, ur2.mjs, migration 119): Boards,
 // Formation Paths and Help have one there; the others are named in Latin letters there too, so they stand alone
@@ -22,7 +22,7 @@ const HOME_TILES = [
   ['formation', 'Formation Paths', 'تربیتی راستے'],
   ['boards', 'Boards', 'بورڈز'],
   ['myspace', 'My Space', ''],
-  ['readings', 'Read aloud', ''],
+  // Read aloud is no longer a tile (Owner's decision, 2026-12-01): Record reading is beside Read, on every text.
   ['sharewithus', 'Share with us', ''],
   ['jointeam', 'Join the Team', ''],
 ];

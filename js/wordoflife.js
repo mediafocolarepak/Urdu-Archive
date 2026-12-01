@@ -2,8 +2,8 @@
 // Urdu Word of Life that Home and the landing page show (public_word_of_life()). A month nobody chose is automatic, as
 // before: the Urdu Word of Life of the latest month that has a typed text. Months are counted in Pakistan time.
 
-import { sb, State, esc, popupShell, confirmPopup, alertPopup, helpLinkHtml, titleTrioHtml, canReviewApplications, errorText } from './core.js?v=20261130151418';
-import { openWordOfLifeReading } from './docdetail.js?v=20261130151418';
+import { sb, State, esc, popupShell, confirmPopup, alertPopup, helpLinkHtml, titleTrioHtml, canReviewApplications, errorText } from './core.js?v=20261201222831';
+import { openWordOfLifeReading } from './docdetail.js?v=20261201222831';
 
 const MONTHS_AHEAD = 6;
 const HIDDEN_STATES = ['proposed', 'revision', 'pending_publish', 'removed'];

@@ -4,7 +4,7 @@
 // "There" in a language means a typed text or a PDF in the same Work.
 
 import { sb, State, esc, labelOf, optionsHtml, withStatus, titleTrio, docDateLabel, yearOf, readPdfPageCount, popupShell,
-  alertPopup, canReviewApplications, getDisplayNameByEmail, today } from './core.js?v=20261130151418';
+  alertPopup, canReviewApplications, getDisplayNameByEmail, today } from './core.js?v=20261201222831';
 
 const SEARCHES = [
   { group: 'Languages', key: 'it-ur', name: 'Italian, not yet in Urdu', note: 'Documents to translate', kind: 'lang', has: 'ITA', missing: 'URD' },
@@ -14,7 +14,7 @@ const SEARCHES = [
   { group: 'Periods', key: 'wol', name: 'Word of Life: missing months', note: 'Months between two dates', kind: 'wol' },
   { group: 'Texts', key: 'type', name: 'PDF without typed text', note: 'Texts to type', kind: 'texts', p: 'no_text', task: 'TYPING', verb: 'Type' },
   { group: 'Texts', key: 'reread', name: 'Text not yet reread', note: 'Proof and finalize', kind: 'texts', p: 'not_reread', task: 'PROOFREAD', verb: 'Proofread' },
-  { group: 'Texts', key: 'aloud', name: 'Ready to read aloud', note: 'No recording yet', kind: 'texts', p: 'read_aloud', noTasks: 'A reading is not a task: readers find these texts in Read aloud.' },
+  { group: 'Texts', key: 'aloud', name: 'Ready to read aloud', note: 'No recording yet', kind: 'texts', p: 'read_aloud', noTasks: 'A reading is not a task: readers record these texts with Record reading, beside Read.' },
   { group: 'Catalogue', key: 'details', name: 'Missing details', note: 'Date, titles, author', kind: 'details', task: 'REVISION', verb: 'Complete the details' },
   { group: 'Catalogue', key: 'dups', name: 'Possible duplicates', note: 'Same Work, language and date', kind: 'dups', noTasks: 'Look at them and decide: they are not a task.' },
 ];

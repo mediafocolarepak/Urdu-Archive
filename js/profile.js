@@ -5,7 +5,8 @@
 // reviewed. Deliberately does not import from collaboration.js (project convention: modules
 // only import from core.js), so the skill-chip rendering is duplicated here in small form.
 
-import { confirmPopup, passwordProblem, sb, State, esc, withStatus, labelOf, optionsHtml, logEntriesHtml, dateOfBirthFieldsHtml, readDateOfBirth, displayLogin, PHONE_LOGIN_DOMAIN, TEXT_SIZES, COLOUR_CHOICES, displayPrefs, saveDisplayPrefs } from './core.js?v=20261130151418';
+import { renderMyRecordings } from './readings.js?v=20261201222831';
+import { confirmPopup, passwordProblem, sb, State, esc, withStatus, labelOf, optionsHtml, logEntriesHtml, dateOfBirthFieldsHtml, readDateOfBirth, displayLogin, PHONE_LOGIN_DOMAIN, TEXT_SIZES, COLOUR_CHOICES, displayPrefs, saveDisplayPrefs } from './core.js?v=20261201222831';
 
 const ACADEMIC_LEVELS = [
   ['HIGH_SCHOOL', 'High school'],
@@ -58,6 +59,7 @@ export async function renderMyProfileView(main) {
         ${reservedAccess ? '<div class="field"><label>Reserved documents</label><div style="font-size:16px;padding:4px 0;">You can read them</div></div>' : ''}
       </div>`}
       <div id="profile-thanks"></div>
+      <details class="subpanel profile-section" id="profile-recordings" ${State.profileFocus === 'recordings' ? 'open' : ''}><summary>&#127908; My recordings</summary><div id="profile-recordings-body" style="margin-top:8px;"><div class="hint">Loading...</div></div></details>
       <div class="subpanel" id="profile-display"></div>
       ${role === 'operator' ? '<details class="subpanel profile-section"><summary>Experience and availability</summary><div id="profile-editable"></div></details>' : ''}
       <details class="subpanel profile-section"><summary>Change my password</summary>
@@ -84,6 +86,13 @@ export async function renderMyProfileView(main) {
   document.getElementById('profile-signout').addEventListener('click', () => document.getElementById('logout-btn').click());
   renderDisplayChoices(document.getElementById('profile-display'));
   renderThanksBox(document.getElementById('profile-thanks'), certRows);
+  // My recordings (Owner's decision, 2026-12-01): here, since a text is recorded from where it is read.
+  const recordings = document.getElementById('profile-recordings');
+  renderMyRecordings(document.getElementById('profile-recordings-body')).catch(() => {
+    const b = document.getElementById('profile-recordings-body');
+    if (b) b.innerHTML = '<div class="hint">Your recordings could not be loaded. Please try again.</div>';
+  });
+  if (State.profileFocus === 'recordings') { State.profileFocus = null; recordings.scrollIntoView({ block: 'start' }); }
   renderDemographics(document.getElementById('profile-demographics'), profile, birthRows[0]?.date_of_birth || '', main);
   if (role === 'operator') {
     renderEditable(document.getElementById('profile-editable'), profile, skillList, storedSkills, otherSkills, user.id, main);

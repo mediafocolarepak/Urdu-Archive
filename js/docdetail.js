@@ -10,8 +10,9 @@ import { quiet,
   openFormationPostPopup, canReviewApplications, openTranslatePopup, nextDocumentId, logEntriesHtml,
   ACCESS_LEVELS, canManageReserved, HIDDEN_DOC_STATUSES, isMediaLinkOk, audioFileUrl, DRIVE_AUDIO_PREFIX, mountAudioPlayer, eraseMyAudioFiles,
   textDir, readerChoices, confirmPopup, promptPopup
-} from './core.js?v=20261130151418';
-import { openBookPopup, fillDocBooks } from './books.js?v=20261130151418';
+} from './core.js?v=20261201222831';
+import { openBookPopup, fillDocBooks } from './books.js?v=20261201222831';
+import { recordText } from './readings.js?v=20261201222831';
 
 function favLabel(docId) { return State.myFavorites.has(docId) ? '★ Saved ✓' : '☆ Save'; }
 
@@ -134,6 +135,25 @@ function saveReadingPrefs(prefs) { try { localStorage.setItem('readingPrefs', JS
 // extra.versions (optional): [{ label, doc, text }] - the same text in other languages, shown as buttons in the toolbar;
 // a version whose text is null is loaded when it is first chosen. extra.audio (optional): the Urdu recording of the
 // text, played by a "Listen" button that is offered while the Urdu text is on screen.
+// Record reading (Owner's decision, 2026-12-01): a text is recorded from where it is read, the card or the reading view,
+// instead of from a Read aloud page. The button shows only where the database says recording can start (reading_state,
+// 114); a text too long for a first reading shows it too, and the recorder says why. Visitors never see it.
+const RECORD_STATES = ['available', 'mine', 'rerecord', 'too_long'];
+async function recordingState(documentId) {
+  if (!documentId || !State.currentRole) return null;
+  try {
+    const { data } = await sb.rpc('reading_state', { p_document_id: Number(documentId) });
+    return data && RECORD_STATES.includes(data.state) ? data : null;
+  } catch { return null; }
+}
+const recordLabel = s => (s.state === 'rerecord' ? '&#127908; Record again' : '&#127908; Record reading');
+async function fillRecordSlot(slot, documentId) {
+  const s = await recordingState(documentId);
+  if (!s || !slot.isConnected) return;
+  slot.innerHTML = `<button class="btn secondary reader-btn rec-btn">${recordLabel(s)}</button>`;
+  slot.firstElementChild.addEventListener('click', () => recordText(documentId));
+}
+
 export function openReadingView(doc, text, extra = {}) {
   document.getElementById('reading-view')?.remove();
   const versions = extra.versions || [];
@@ -150,6 +170,7 @@ export function openReadingView(doc, text, extra = {}) {
       <button class="btn secondary" id="rv-mode"></button>
       ${versions.length > 1 ? versions.map((v, i) => `<button class="btn${i ? ' secondary' : ''}" data-rv-version="${i}">${esc(v.label)}</button>`).join('') : ''}
       ${extra.audio ? '<button class="btn secondary" id="rv-listen">&#128266; Listen</button>' : ''}
+      <span id="rv-record-slot" style="display:contents;"></span>
       <button class="btn" id="rv-close">Close</button>
     </div>
     <div id="rv-player" style="display:none;padding:8px 14px;"></div>
@@ -212,9 +233,23 @@ export function openReadingView(doc, text, extra = {}) {
     textEl.classList.toggle('reading-text-latin', !!latin);
     document.getElementById('rv-scroll').scrollTop = 0;
     refreshListen(v.doc);
+    offerRecording(v.doc);
   };
   view.querySelectorAll('[data-rv-version]').forEach(b => b.addEventListener('click', () => showVersion(Number(b.dataset.rvVersion))));
   refreshListen(doc);
+  // Record reading, for the text on screen (the answer of the last language chosen wins).
+  let asked = 0;
+  async function offerRecording(shownDoc) {
+    const slot = document.getElementById('rv-record-slot');
+    if (!slot) return;
+    slot.innerHTML = '';
+    const mine = ++asked;
+    const s = await recordingState(shownDoc && shownDoc.document_id);
+    if (!s || mine !== asked || !slot.isConnected) return;
+    slot.innerHTML = `<button class="btn secondary" id="rv-record">${recordLabel(s)}</button>`;
+    slot.firstElementChild.addEventListener('click', () => { close(); recordText(shownDoc.document_id); });
+  }
+  offerRecording(doc);
 }
 
 // The Word of Life as Home shows it (word: a row of public_word_of_life()): its Urdu text, and, when the other
@@ -327,7 +362,7 @@ function readerChoicesHtml(choices, media) {
     <div class="reader-choice">
       <div class="reader-choice-lang">${langName(c.language)}</div>
       <div class="reader-choice-btns">
-        ${c.text ? `<button class="btn reader-btn" data-read="${esc(c.text.document_id)}">&#128214; Read</button>` : ''}
+        ${c.text ? `<button class="btn reader-btn" data-read="${esc(c.text.document_id)}">&#128214; Read</button><span class="rec-slot" data-rec="${esc(c.text.document_id)}" style="display:contents;"></span>` : ''}
         ${c.audios.map(m => `<button class="btn reader-btn doc-listen" data-i="${media.indexOf(m)}">&#128266; Listen${m.duration ? ` <span class="reader-btn-note">${esc(m.duration)}</span>` : ''}</button>`).join('')}
         ${c.videos.map(m => `<a class="btn reader-btn" href="${esc(m.external_url)}" target="_blank" rel="noopener noreferrer">&#9654; Watch</a>`).join('')}
         ${c.pdf ? `<button class="btn secondary reader-btn" data-pdf="${esc(c.pdf.document_id)}">&#128196; Open PDF</button>` : ''}
@@ -380,11 +415,10 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
       ${canEdit ? '<button class="btn secondary" id="doc-open-editor">Edit</button>' : ''}
       ${text && canWrite() && atWork ? '<button class="btn secondary" id="doc-text-open">Open editable text</button>' : ''}
       ${originalText && canWrite() && atWork ? '<button class="btn secondary" id="doc-original-text-open">Original text (Italian)</button>' : ''}
-      <span id="doc-read-aloud" style="display:contents;"></span>
       ${canAddRelated ? '<button class="btn secondary" id="doc-add-related">+ Add a related version</button>' : ''}
       ${canEdit && text && !text.reviewed && doc.source !== 'STE' ? '<button class="btn secondary" id="doc-mark-checked" title="Once checked, the text can be read aloud">Mark the text as checked</button>' : ''}
       ${isAdmin() && ownReading ? '<button class="btn secondary" id="doc-reader-name">Correct the name</button><button class="btn danger" id="doc-erase-reading">Erase the recording</button>' : ''}
-    </div></div>` : '<span id="doc-read-aloud" hidden></span>'}
+    </div></div>` : ''}
     ${reader ? `<div class="btn-row doc-group">
       <button class="btn secondary" id="doc-report-problem">Something to say about this text?</button>
       <button class="btn secondary" id="doc-copy-link">&#128279; Copy the link</button>
@@ -453,18 +487,8 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
     sb.rpc('count_document_open', { p_document_id: version.document_id }).then(() => {}, () => {});
   }));
   box.querySelectorAll('[data-pdf]').forEach(btn => btn.addEventListener('click', () => downloadVersion(versionOf(btn.dataset.pdf))));
-  // Offered only where it can really start: the database decides, and most texts simply don't show it.
-  if (text && (!doc.media_type || doc.media_type === 'DOC')) {
-    sb.rpc('reading_state', { p_document_id: doc.document_id }).then(({ data }) => {
-      const slot = document.getElementById('doc-read-aloud');
-      if (!slot || !data || !['available', 'mine', 'rerecord'].includes(data.state)) return;
-      slot.innerHTML = `<button class="btn secondary" id="doc-read-aloud-btn">&#127908; ${data.state === 'rerecord' ? 'Record again' : 'Read aloud'}</button>`;
-      document.getElementById('doc-read-aloud-btn').addEventListener('click', () => {
-        State.readingTarget = doc.document_id;
-        window.__renderTab('readings');
-      });
-    }, () => {});
-  }
+  // Record reading beside Read, for everyone (Owner's decision, 2026-12-01): only where the database says it can start.
+  box.querySelectorAll('[data-rec]').forEach(slot => fillRecordSlot(slot, slot.dataset.rec));
   document.getElementById('doc-copy-link')?.addEventListener('click', async () => {
     const link = `${location.origin}${location.pathname}#doc/${doc.document_id}`;
     try { await navigator.clipboard.writeText(link); alert('Link copied. Whoever opens it sees this document only if they may read it.'); }

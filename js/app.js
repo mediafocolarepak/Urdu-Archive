@@ -1,33 +1,33 @@
-import { sb, State, isAdmin, isLeader, canReviewApplications, isAnyDeptLead, openTranslatePopup, boot, wireAuthButtons, confirmPopup, showLoadFailed, showOperatorIntro } from './core.js?v=20261130151418';
-import { renderDashboardView } from './dashboard.js?v=20261130151418';
-import { renderReportsView } from './reports.js?v=20261130151418';
-import { renderFindWorkView, canFindWork } from './findwork.js?v=20261130151418';
-import { renderWordOfLifeView } from './wordoflife.js?v=20261130151418';
-import { renderHayatView } from './hayatindex.js?v=20261130151418';
-import { renderMatchReviewView } from './matchreview.js?v=20261130151418';
-import { renderBulkImportView } from './bulkimport.js?v=20261130151418';
-import { renderUsersView, renderOptionsView, renderAnnouncementsView } from './admin.js?v=20261130151418';
-import { renderAdminMessagesView, initChatNotifications } from './chat.js?v=20261130151418';
-import { renderWorkView, loadWork } from './work.js?v=20261130151418';
-import { renderWorkConsolidationView } from './workconsolidation.js?v=20261130151418';
-import { renderHayatEditorView } from './hayateditor.js?v=20261130151418';
-import { renderInPageConverterView } from './inpageconverter.js?v=20261130151418';
-import { renderUserGuideView } from './userguide.js?v=20261130151418';
-import { renderJoinTeamView } from './collaboration.js?v=20261130151418';
-import { renderTasksView, initTaskNotifications } from './tasks.js?v=20261130151418';
-import { renderMyProfileView } from './profile.js?v=20261130151418';
-import { renderMySpaceView } from './myspace.js?v=20261130151418';
-import { renderBoardsView } from './boards.js?v=20261130151418';
-import { renderFormationView } from './formation.js?v=20261130151418';
-import { renderBooksView } from './books.js?v=20261130151418';
-import { renderMyDepartmentView, renderDepartmentsOverviewView, initDeptMessageNotifications } from './mydepartment.js?v=20261130151418';
-import { renderOnboardingView } from './onboarding.js?v=20261130151418';
-import { renderLanding } from './landing.js?v=20261130151418';
-import { renderShareComposeView, renderShareInboxView, initShareNotifications } from './sharewithus.js?v=20261130151418';
-import { renderProposalsView, initProposalNotifications } from './proposals.js?v=20261130151418';
-import { renderReadingsView, initReadingNotifications } from './readings.js?v=20261130151418';
-import { renderOverviewView, renderArchiveToolsView, loadWaiting, workFavourites, openGoTo } from './overview.js?v=20261130151418';
-import { registerServiceWorker, initInstallBanner } from './pwa-register.js?v=20261130151418';
+import { sb, State, isAdmin, isLeader, canReviewApplications, isAnyDeptLead, openTranslatePopup, boot, wireAuthButtons, confirmPopup, showLoadFailed, showOperatorIntro } from './core.js?v=20261201222831';
+import { renderDashboardView } from './dashboard.js?v=20261201222831';
+import { renderReportsView } from './reports.js?v=20261201222831';
+import { renderFindWorkView, canFindWork } from './findwork.js?v=20261201222831';
+import { renderWordOfLifeView } from './wordoflife.js?v=20261201222831';
+import { renderHayatView } from './hayatindex.js?v=20261201222831';
+import { renderMatchReviewView } from './matchreview.js?v=20261201222831';
+import { renderBulkImportView } from './bulkimport.js?v=20261201222831';
+import { renderUsersView, renderOptionsView, renderAnnouncementsView } from './admin.js?v=20261201222831';
+import { renderAdminMessagesView, initChatNotifications } from './chat.js?v=20261201222831';
+import { renderWorkView, loadWork } from './work.js?v=20261201222831';
+import { renderWorkConsolidationView } from './workconsolidation.js?v=20261201222831';
+import { renderHayatEditorView } from './hayateditor.js?v=20261201222831';
+import { renderInPageConverterView } from './inpageconverter.js?v=20261201222831';
+import { renderUserGuideView } from './userguide.js?v=20261201222831';
+import { renderJoinTeamView } from './collaboration.js?v=20261201222831';
+import { renderTasksView, initTaskNotifications } from './tasks.js?v=20261201222831';
+import { renderMyProfileView } from './profile.js?v=20261201222831';
+import { renderMySpaceView } from './myspace.js?v=20261201222831';
+import { renderBoardsView } from './boards.js?v=20261201222831';
+import { renderFormationView } from './formation.js?v=20261201222831';
+import { renderBooksView } from './books.js?v=20261201222831';
+import { renderMyDepartmentView, renderDepartmentsOverviewView, initDeptMessageNotifications } from './mydepartment.js?v=20261201222831';
+import { renderOnboardingView } from './onboarding.js?v=20261201222831';
+import { renderLanding } from './landing.js?v=20261201222831';
+import { renderShareComposeView, renderShareInboxView, initShareNotifications } from './sharewithus.js?v=20261201222831';
+import { renderProposalsView, initProposalNotifications } from './proposals.js?v=20261201222831';
+import { renderReadingsView, initReadingNotifications } from './readings.js?v=20261201222831';
+import { renderOverviewView, renderArchiveToolsView, loadWaiting, workFavourites, openGoTo } from './overview.js?v=20261201222831';
+import { registerServiceWorker, initInstallBanner } from './pwa-register.js?v=20261201222831';
 
 // Libri and Processi are retired as separate tabs: "Collection" is now a Dashboard filter,
 // and process steps live in the Process History section of the document detail panel.
@@ -214,7 +214,7 @@ const NAV_ICONS = {
 const navIcon = id => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="${id === 'more' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NAV_ICONS[id] || NAV_ICONS.more}"/></svg>`;
 // On a computer the bar on the left also lists what Home offers, in the order of its tiles (Owner's request, 2026-11-27): there
 // is room, and it helps to go from one to another. On a phone these stay hidden (style.css .bn-more) and Home stays lit.
-const BAR_MORE = [['books', 'Books'], ['formation', 'Formation Paths'], ['boards', 'Boards'], ['myspace', 'My Space'], ['readings', 'Read aloud']];
+const BAR_MORE = [['books', 'Books'], ['formation', 'Formation Paths'], ['boards', 'Boards'], ['myspace', 'My Space']];
 function barItems(tabs) {
   const out = [];
   for (const t of tabs) {
@@ -339,7 +339,7 @@ function renderTab(id, place, sub = '') {
   }
   const help = document.getElementById('help-top');
   // The Overview of Admins and Coordinators has its own guide (migration 189).
-  const guide = id === 'work' && isLeader() ? 'overview' : GUIDE_OF[id];
+  const guide = id === 'work' && isLeader() ? 'overview' : id === 'readings' && State.place === 'work' ? 'listen-readings' : GUIDE_OF[id];
   if (guide) { help.dataset.helpGuide = guide; delete help.dataset.helpHome; } else { delete help.dataset.helpGuide; help.dataset.helpHome = ''; }
   const main = document.getElementById('main');
   main.dataset.section = id;
