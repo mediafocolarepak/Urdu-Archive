@@ -773,9 +773,12 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 /* Read aloud: numbered steps, a large round red Record button, texts waiting as cards. */
 .rd-step { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; margin: 4px 0 10px; }
 .rd-step-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--sec, var(--accent)); color: var(--sec-ink, var(--accent-ink)); display: flex; align-items: center; justify-content: center; font-size: 17px; }
-.record-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.record-round { flex: none; width: 104px; height: 104px; border-radius: 50%; border: 0; background: #b3261e; color: #fff; font: inherit; font-size: 17px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; box-shadow: 0 4px 14px rgba(179, 38, 30, .35); }
-.record-round span { font-size: 34px; line-height: 1; }
+/* The Record button of the recorder: a low red pill in one row with its step and hint, so the text keeps the screen
+   (Owner's request, 2026-12-01; it was a 104 px circle). */
+.record-row { display: flex; align-items: center; gap: 12px; }
+.record-row .hint { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.35; }
+.record-round { flex: none; height: 52px; padding: 0 22px; border-radius: 26px; border: 0; background: #b3261e; color: #fff; font: inherit; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: 0 3px 10px rgba(179, 38, 30, .3); }
+.record-round span { font-size: 22px; line-height: 1; }
 .record-round:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .wait-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 0 0 10px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--sec, var(--accent)); border-radius: 12px; box-shadow: var(--shadow); }
 .wait-card-title { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
@@ -1548,3 +1551,8 @@ table.dep-table tbody tr { cursor: default; }
   .wol-month-btns { justify-content: flex-start; }
   .wol-pick { flex-direction: column; align-items: stretch; }
 }
+
+/* The consent to record, in Urdu or English (readings.js, 196). */
+.consent-ur { white-space: pre-wrap; font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; font-size: 19px; line-height: 2.3; }
+.consent-en { white-space: pre-wrap; line-height: 1.6; }
+.consent-ur-name { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; font-size: 17px; line-height: 2.2; }

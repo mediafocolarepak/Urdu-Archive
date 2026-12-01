@@ -7,7 +7,7 @@ import { quiet,
   sb, State, esc, withStatus, labelOf, isAdmin, isCoordinator, isDeptMember, AUDIO_BUCKET, AUDIO_FORMATS,
   audioFileProblem, audioDurationOf, mountAudioPlayer, eraseMyAudioFiles,
   helpLinkHtml, confirmPopup, promptPopup
-} from './core.js?v=20261130151418';
+} from './core.js?v=20261201222831';
 
 // AAC in MP4 first, the likeliest to play on every phone; plain 'audio/mp4' can hold Opus, as in Chrome.
 const RECORD_FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -16,8 +16,7 @@ const TRIAL_SECONDS = 10;
 const UPLOAD_ATTEMPTS = 3;
 const STATUS_LABELS = { submitted: 'Waiting to be heard', to_correct: 'To record again', published: 'Published', rejected: 'Not accepted', draft: 'Not sent yet' };
 
-let currentTab = 'mine';
-let waitingLanguage = ''; // the language of "Texts waiting for a voice": all of them while empty (154_readings_any_language.sql)
+let currentTab = 'listen';
 // Urdu in Nastaliq; Italian, English and the other languages in a Latin font (css .reading-text-latin).
 const readingTextClass = language => (!language || language === 'URD' ? 'reading-text' : 'reading-text reading-text-latin');
 const titleInOwnLanguage = d => (d.language === 'URD' ? d.ur_title || d.original_title || d.en_title || d.title
@@ -93,18 +92,25 @@ export async function renderReadingsView(main) {
     await openReading(main, target);
     return;
   }
-  // Giving one's voice is in Home; listening and approving is work (core.js quiet()).
+  // Since 2026-12-01 (Owner's decision) a text is recorded from its own card or reading view, with Record reading, and
+  // "My recordings" are in My Profile. This page is the recorder, and, in My work, the place of those who listen.
   const canListen = !quiet() && await withStatus(sb.rpc('can_review_readings'));
   const canSeeReaders = !quiet() && (isAdmin() || isCoordinator() || isDeptMember('HR') || isDeptMember('COORD'));
+  // Someone who does not listen: the page shows their own recordings, as My Profile does.
+  if (!canListen && !canSeeReaders) {
+    main.innerHTML = `<div class="panel"><h2>My recordings ${helpLinkHtml('read-aloud')}</h2><div id="rd-body"></div></div>`;
+    await renderMyRecordings(document.getElementById('rd-body'));
+    return;
+  }
   if (State.readingsTab) { currentTab = State.readingsTab; State.readingsTab = null; }
-  const tabs = [['mine', 'My readings']];
+  const tabs = [];
   if (canListen) tabs.push(['listen', 'To listen']);
   if (canSeeReaders) tabs.push(['readers', 'Readers']);
-  if (!tabs.some(([id]) => id === currentTab)) currentTab = 'mine';
+  if (!tabs.some(([id]) => id === currentTab)) currentTab = tabs[0][0];
   main.innerHTML = `
     <div class="panel">
-      <h2>Read aloud ${helpLinkHtml('read-aloud')}</h2>
-      <p class="hint">Your voice can bring a text to those who find reading difficult. Someone listens first; then your reading is in the archive with your name.</p>
+      <h2>Recordings ${helpLinkHtml('listen-readings')}</h2>
+      <p class="hint">The readings that people send. Listen, then publish them or kindly ask to record again. Your own readings are in My Profile.</p>
       ${tabs.length > 1 ? `<div class="btn-row">${tabs.map(([id, label]) => `<button class="btn ${id === currentTab ? '' : 'secondary'}" data-rd-tab="${id}">${esc(label)}</button>`).join('')}</div>` : ''}
     </div>
     <div id="rd-body"></div>`;
@@ -114,98 +120,116 @@ export async function renderReadingsView(main) {
   }));
   const body = document.getElementById('rd-body');
   if (currentTab === 'listen') await renderQueue(main, body);
-  else if (currentTab === 'readers') await renderReaders(main, body);
-  else await renderMine(main, body);
+  else await renderReaders(main, body);
   refreshReadingsBadge();
+}
+
+// My Profile, open at My recordings.
+function openMyRecordings() {
+  State.profileFocus = 'recordings';
+  window.__renderTab('profile');
+}
+
+// Out of the recorder: back where the person pressed Record reading (the card, the reading view, My Profile), or else
+// to My recordings.
+// (Not history.back(): on a phone the Library keeps an entry of its own for an open card, which the app does not redraw.)
+function leaveRecorder() {
+  stopActiveRecording();
+  const r = State.readingReturn;
+  State.readingReturn = null;
+  if (r && r.section === 'dashboard' && r.docId) { State.selectedDocId = r.docId; State.dashOpenDetail = true; window.__renderTab('dashboard'); return; }
+  if (r && r.section && r.section !== 'readings' && r.section !== 'profile') { window.__renderTab(r.section, r.place); return; }
+  openMyRecordings();
+}
+
+// After sending (reader UX decisions, 2026-11-23: a Thank you screen).
+function showThanks(main) {
+  scrollTop();
+  main.innerHTML = `
+    <div class="panel">
+      <h2 style="margin-top:0;">Thank you!</h2>
+      <p>Your reading has been sent. Someone on the team will listen to it; then it will be in the archive, with your name.</p>
+      <p class="hint">You can follow it in My Profile, under My recordings.</p>
+      <div class="btn-row"><button class="btn back-btn" id="rd-thanks-back">&lsaquo; Back</button><button class="btn secondary" id="rd-thanks-mine">My recordings</button></div>
+    </div>`;
+  document.getElementById('rd-thanks-back').addEventListener('click', leaveRecorder);
+  document.getElementById('rd-thanks-mine').addEventListener('click', () => { State.readingReturn = null; openMyRecordings(); });
+}
+
+// Opens the recorder on a text, from a button of the app: Back then returns to the screen it was pressed on (the card of
+// that text in the Library, Home, a path, My Profile...).
+export function recordText(documentId) {
+  const main = document.getElementById('main');
+  State.readingReturn = { section: main && main.dataset.section, place: State.place, docId: Number(documentId) };
+  State.readingTarget = Number(documentId);
+  window.__renderTab('readings');
 }
 
 // The number of the text, beside its title: with it, the ID # box in the Library finds it again.
 const docNumber = id => (id === null || id === undefined ? '' : `#${esc(id)} &middot; `);
 
-// ---------- My readings ----------
-async function renderMine(main, body) {
+// ---------- My recordings (in My Profile since 2026-12-01) ----------
+// box: where to draw. The list of "Texts waiting for a voice" is gone: a text is chosen where it is read.
+export async function renderMyRecordings(box) {
   await eraseMyAudioFiles();
-  const d = await withStatus(sb.rpc('get_my_readings', { p_language: waitingLanguage || null }));
-  const languages = Object.entries(d.languages || {}).sort((a, b) => b[1] - a[1]);
-  body.innerHTML = `
-    ${d.readings.length ? `<div class="panel"><h3 style="margin-top:0;">My readings</h3>
-      ${d.readings.map(r => `
-        <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
-          <div style="font-weight:600;" dir="auto">${esc(r.title) || '<span class="hint">(no title)</span>'}</div>
-          <div class="hint">${docNumber(r.source_document_id ?? r.document_id)}${esc(STATUS_LABELS[r.status] || r.status)}${r.status === 'submitted' ? ` ${r.days_waiting === 0 ? 'since today' : `for ${esc(r.days_waiting)} day${r.days_waiting === 1 ? '' : 's'}`}${r.in_review ? ' &middot; someone is listening to it' : ''}` : ''}${r.duration ? ` &middot; ${esc(r.duration)}` : ''}</div>
-          ${r.decision_note ? `<p style="white-space:pre-wrap;margin:6px 0;" dir="auto"><b>From who listened:</b> ${esc(r.decision_note)}</p>` : ''}
-          <div class="rd-player"></div>
-          <div class="btn-row">
-            ${r.path ? '<button class="btn secondary rd-play">&#128266; Listen</button>' : ''}
-            ${r.status === 'to_correct' ? '<button class="btn rd-again">Record again</button>' : ''}
-            ${r.status === 'submitted' ? `<button class="btn secondary rd-remind" ${r.reminder_allowed ? '' : 'disabled'}>Send a reminder</button>` : ''}
-          </div>
-          ${r.status === 'submitted' && !r.reminder_allowed ? `<div class="hint">A reminder can be sent from ${esc(dateOf(r.next_reminder_at))}.</div>` : ''}
-        </div>`).join('')}
-    </div>` : ''}
-    ${d.held.length ? `<div class="panel"><h3 style="margin-top:0;">Texts you are holding</h3>
+  const d = await withStatus(sb.rpc('get_my_readings', { p_language: null }));
+  if (!box.isConnected) return;
+  const nothing = !d.readings.length && !d.held.length && !d.consented;
+  box.innerHTML = `
+    ${nothing ? '<p class="hint" style="margin-top:0;">You have no recordings yet. To give your voice to a text, open it in the Library and press &#127908; Record reading.</p>' : ''}
+    ${d.readings.map(r => `
+      <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
+        <div style="font-weight:600;" dir="auto">${esc(r.title) || '<span class="hint">(no title)</span>'}</div>
+        <div class="hint">${docNumber(r.source_document_id ?? r.document_id)}${esc(STATUS_LABELS[r.status] || r.status)}${r.status === 'submitted' ? ` ${r.days_waiting === 0 ? 'since today' : `for ${esc(r.days_waiting)} day${r.days_waiting === 1 ? '' : 's'}`}${r.in_review ? ' &middot; someone is listening to it' : ''}` : ''}${r.duration ? ` &middot; ${esc(r.duration)}` : ''}</div>
+        ${r.decision_note ? `<p style="white-space:pre-wrap;margin:6px 0;" dir="auto"><b>From who listened:</b> ${esc(r.decision_note)}</p>` : ''}
+        <div class="rd-player"></div>
+        <div class="btn-row">
+          ${r.path ? '<button class="btn secondary rd-play">&#128266; Listen</button>' : ''}
+          ${r.status === 'to_correct' ? '<button class="btn rd-again">&#127908; Record again</button>' : ''}
+          ${r.status === 'submitted' ? `<button class="btn secondary rd-remind" ${r.reminder_allowed ? '' : 'disabled'}>Send a reminder</button>` : ''}
+        </div>
+        ${r.status === 'submitted' && !r.reminder_allowed ? `<div class="hint">A reminder can be sent from ${esc(dateOf(r.next_reminder_at))}.</div>` : ''}
+      </div>`).join('')}
+    ${d.held.length ? `<h4 style="margin:16px 0 0;">Texts you are holding</h4>
       ${d.held.map(h => `
         <div class="subpanel" data-held="${esc(h.document_id)}" style="margin-top:12px;">
           <div style="font-weight:600;" dir="auto">${esc(h.title)}</div>
           <div class="hint">${docNumber(h.document_id)}${esc(labelOf(State.langs, h.language))} &middot; yours until ${esc(dateOf(h.expires_at))}</div>
-          <div class="btn-row"><button class="btn rd-record">Record</button><button class="btn secondary rd-release">Let it go</button></div>
-        </div>`).join('')}
-    </div>` : ''}
-    <div class="panel">
-      <h3 style="margin-top:0;">Texts waiting for a voice</h3>
-      <p class="hint" style="margin-top:0;">${d.limit <= 4000 ? 'Your first reading is a short one, so you can get used to it. ' : ''}You can also start from any text in the Library, with its Read aloud button.</p>
-      ${languages.length > 1 || waitingLanguage ? `<div class="field" style="max-width:280px;"><label for="rd-language">Language</label>
-        <select id="rd-language">
-          <option value="">All languages (${esc(languages.reduce((n, [, c]) => n + c, 0))})</option>
-          ${languages.map(([code, n]) => `<option value="${esc(code)}" ${code === waitingLanguage ? 'selected' : ''}>${esc(labelOf(State.langs, code) || code)} (${esc(n)})</option>`).join('')}
-        </select></div>` : ''}
-      ${d.waiting.length ? d.waiting.map(w => `
-        <div class="wait-card" data-wait="${esc(w.document_id)}">
-          <div style="min-width:0;"><div class="wait-card-title" dir="auto">${esc(w.title) || '<span class="hint">(no title)</span>'}</div>
-            <div class="hint">${docNumber(w.document_id)}${esc(labelOf(State.langs, w.language))} &middot; about ${esc(Math.max(1, Math.round(w.chars / 900)))} min</div></div>
-          <button class="btn rd-take">&#127908; Read this</button>
-        </div>`).join('') : '<div class="empty-msg">No texts are waiting right now.</div>'}
-    </div>
-    ${d.consented ? `<div class="panel"><h3 style="margin-top:0;">Your consent</h3>
-      <p class="hint" style="margin-top:0;">You can change your mind at any time. Your readings are removed at once and their files erased.</p>
-      <div class="btn-row"><button class="btn danger" id="rd-withdraw">Withdraw my consent</button></div>
-    </div>` : ''}`;
+          <div class="btn-row"><button class="btn rd-record">&#127908; Record</button><button class="btn secondary rd-release">Let it go</button></div>
+        </div>`).join('')}` : ''}
+    ${d.consented ? `<h4 style="margin:16px 0 0;">Your consent</h4>
+      <p class="hint" style="margin-top:4px;">You can change your mind at any time. Your readings are removed at once and their files erased.</p>
+      <div class="btn-row"><button class="btn danger" id="rd-withdraw">Withdraw my consent</button></div>` : ''}`;
 
-  body.querySelectorAll('[data-id]').forEach(card => {
+  const again = () => renderMyRecordings(box);
+  box.querySelectorAll('[data-id]').forEach(card => {
     const r = d.readings.find(x => String(x.id) === card.dataset.id);
     card.querySelector('.rd-play')?.addEventListener('click', () => mountAudioPlayer(card.querySelector('.rd-player'), { path: r.path }, true));
-    card.querySelector('.rd-again')?.addEventListener('click', () => openReading(main, r.source_document_id));
+    card.querySelector('.rd-again')?.addEventListener('click', () => recordText(r.source_document_id));
     card.querySelector('.rd-remind')?.addEventListener('click', async () => {
       if (await act(() => withStatus(sb.rpc('send_submission_reminder', { p_id: r.id }), 'Sending...'))) {
         alert('Reminder sent: it now stands out for everyone who listens.');
-        renderReadingsView(main);
+        again();
       }
     });
   });
-  body.querySelectorAll('[data-held]').forEach(card => {
+  box.querySelectorAll('[data-held]').forEach(card => {
     const id = parseInt(card.dataset.held, 10);
-    card.querySelector('.rd-record').addEventListener('click', () => openReading(main, id));
+    card.querySelector('.rd-record').addEventListener('click', () => recordText(id));
     card.querySelector('.rd-release').addEventListener('click', async () => {
       if (!await confirmPopup('Let this text go, so that someone else can read it?')) return;
       await clearChunks(id);
-      if (await act(() => withStatus(sb.rpc('release_reading', { p_document_id: id }), 'Saving...'))) renderReadingsView(main);
+      if (await act(() => withStatus(sb.rpc('release_reading', { p_document_id: id }), 'Saving...'))) again();
     });
   });
-  document.getElementById('rd-language')?.addEventListener('change', e => {
-    waitingLanguage = e.target.value;
-    renderReadingsView(main);
-  });
-  body.querySelectorAll('[data-wait]').forEach(row => {
-    row.querySelector('.rd-take').addEventListener('click', () => openReading(main, parseInt(row.dataset.wait, 10)));
-  });
-  document.getElementById('rd-withdraw')?.addEventListener('click', async () => {
+  box.querySelector('#rd-withdraw')?.addEventListener('click', async () => {
     if (!await confirmPopup('Withdraw your consent? All your readings are removed at once and their files erased. This cannot be undone.')) return;
     const ok = await act(async () => {
       await withStatus(sb.rpc('withdraw_reading_consent', { p_user_id: null }), 'Removing your readings...');
       await eraseMyAudioFiles();
       try { indexedDB.deleteDatabase(DB_NAME); } catch { /* nothing kept here */ }
     });
-    if (ok) { alert('Done: your readings have been removed.'); renderReadingsView(main); }
+    if (ok) { alert('Done: your readings have been removed.'); again(); }
   });
 }
 
@@ -224,7 +248,7 @@ async function openReading(main, documentId) {
   scrollTop();
   const s = await withStatus(sb.rpc('reading_state', { p_document_id: documentId }));
   if (s.state === 'too_long') {
-    showNotice(main, s.limit <= 4000 ? 'This text is long for a first reading. Please begin with a shorter one: you will find some in Texts waiting for a voice.' : 'This text is too long to record in one go. Reading in parts will come later.');
+    showNotice(main, s.limit <= 4000 ? 'This text is long for a first reading. Please begin with a shorter one, of about one page: once your first reading is published, you can read long texts too.' : 'This text is too long to record in one go. Reading in parts will come later.');
     return;
   }
   if (!['available', 'mine', 'rerecord'].includes(s.state)) { showNotice(main, STATE_MESSAGES[s.state] || 'This text cannot be read right now.'); return; }
@@ -237,7 +261,7 @@ async function openReading(main, documentId) {
 
 function showNotice(main, message) {
   main.innerHTML = `<div class="panel"><p>${esc(message)}</p><div class="btn-row"><button class="btn secondary back-btn" id="rd-back">&lsaquo; Back</button></div></div>`;
-  document.getElementById('rd-back').addEventListener('click', () => renderReadingsView(main));
+  document.getElementById('rd-back').addEventListener('click', leaveRecorder);
 }
 
 async function renderConsent(main, documentId) {
@@ -246,17 +270,45 @@ async function renderConsent(main, documentId) {
   const { data: { user } } = await sb.auth.getUser();
   const profile = await withStatus(sb.from('user_profiles').select('full_name').eq('user_id', user.id));
   const name = profile[0]?.full_name;
+  // In Urdu or in English, with the buttons of the guides and the announcements (Owner's request, 2026-12-01). The choice
+  // is the one kept for Help (localStorage helpLang); Urdu first for whoever has not chosen.
+  const langs = consent.body_ur ? ['ur', 'en'] : ['en'];
+  let lang = (() => { try { return localStorage.getItem('helpLang'); } catch { return null; } })();
+  if (!langs.includes(lang)) lang = langs[0];
   main.innerHTML = `
     <div class="panel">
-      ${consent.body_ur ? `<div dir="auto" style="white-space:pre-wrap;font-size:17px;line-height:2;margin-bottom:14px;">${esc(consent.body_ur)}</div>` : ''}
-      <div style="white-space:pre-wrap;line-height:1.6;">${esc(consent.body_en)}</div>
-      <p style="margin-top:12px;">${name ? `Your name will appear as: <b dir="auto">${esc(name)}</b>. You can change it in My Profile.` : '<b>Please add your name in My Profile first: it is shown next to your readings.</b>'}</p>
+      ${langs.length > 1 ? '<div class="splash-head" style="justify-content:flex-end;"><div class="help-lang" role="group" aria-label="Language" id="rd-consent-langs"></div></div>' : ''}
+      <div id="rd-consent-text"></div>
+      <p style="margin-top:12px;" id="rd-consent-name"></p>
       <div class="btn-row">
         <button class="btn" id="rd-accept" ${name ? '' : 'disabled'}>I agree, continue</button>
         <button class="btn secondary" id="rd-decline">Not now</button>
       </div>
     </div>`;
-  document.getElementById('rd-decline').addEventListener('click', () => renderReadingsView(main));
+  const show = () => {
+    const ur = lang === 'ur';
+    const text = document.getElementById('rd-consent-text');
+    text.className = ur ? 'consent-ur' : 'consent-en';
+    text.dir = ur ? 'rtl' : 'ltr';
+    text.lang = ur ? 'ur' : 'en';
+    text.textContent = ur ? consent.body_ur : consent.body_en;
+    const who = document.getElementById('rd-consent-name');
+    who.dir = ur ? 'rtl' : 'ltr';
+    who.className = ur ? 'consent-ur-name' : '';
+    who.innerHTML = name
+      ? (ur ? `آپ کا نام یوں دکھایا جائے گا: <b dir="auto">${esc(name)}</b>۔ آپ اسے My Profile میں بدل سکتے ہیں۔` : `Your name will appear as: <b dir="auto">${esc(name)}</b>. You can change it in My Profile.`)
+      : (ur ? '<b>پہلے My Profile میں اپنا نام لکھیں: یہ آپ کی ریکارڈنگز کے ساتھ دکھایا جاتا ہے۔</b>' : '<b>Please add your name in My Profile first: it is shown next to your readings.</b>');
+    const box = document.getElementById('rd-consent-langs');
+    if (!box) return;
+    box.innerHTML = langs.map(l => `<button type="button" class="btn ${l === lang ? '' : 'secondary'}" data-consent-lang="${l}" aria-pressed="${l === lang}">${l === 'ur' ? 'اردو' : 'EN'}</button>`).join('');
+    box.querySelectorAll('[data-consent-lang]').forEach(b => b.addEventListener('click', () => {
+      lang = b.dataset.consentLang;
+      try { localStorage.setItem('helpLang', lang); } catch { /* not needed to work */ }
+      show();
+    }));
+  };
+  show();
+  document.getElementById('rd-decline').addEventListener('click', leaveRecorder);
   document.getElementById('rd-accept').addEventListener('click', async () => {
     if (await act(() => withStatus(sb.rpc('accept_reading_consent'), 'Saving...'))) openReading(main, documentId);
   });
@@ -312,14 +364,15 @@ async function renderRecorder(main, documentId, state) {
       </div>
     </div>
     <div class="panel"><div dir="auto" class="${readingTextClass(doc.language)}" style="font-size:24px;" id="rc-text">${esc(texts[0]?.body)}</div></div>
-    <div class="panel" id="rc-controls" style="position:sticky;bottom:0;z-index:5;margin-bottom:0;"></div>`;
+    <div class="panel" id="rc-controls" style="position:sticky;bottom:0;z-index:5;margin-bottom:0;padding:10px 14px;"></div>`;
 
-  document.getElementById('rc-back').addEventListener('click', () => renderReadingsView(main));
+  document.getElementById('rc-back').addEventListener('click', leaveRecorder);
   const controls = document.getElementById('rc-controls');
 
   const showIdle = () => {
     controls.innerHTML = format
-      ? '<div class="rd-step"><span class="rd-step-num">2</span> Record</div><div class="record-row"><button class="record-round" id="rc-start" aria-label="Start recording"><span aria-hidden="true">&#127908;</span>Record</button><div class="hint">You can pause between paragraphs. Please keep this screen on.</div></div>'
+      // One low row (Owner's request, 2026-12-01: the big round button left too little room for the text on a phone).
+      ? '<div class="record-row"><span class="rd-step-num" aria-hidden="true">2</span><button class="record-round" id="rc-start" aria-label="Start recording"><span aria-hidden="true">&#127908;</span>Record</button><div class="hint">Pause between paragraphs if you like. Keep the screen on.</div></div>'
       : '';
     document.getElementById('rc-start')?.addEventListener('click', startTake);
   };
@@ -345,7 +398,7 @@ async function renderRecorder(main, documentId, state) {
       const btn = document.getElementById('rc-send');
       btn.disabled = true;
       const ok = await sendTake(documentId, take, 'app', document.getElementById('rc-status'));
-      if (ok) { await clearChunks(documentId); currentTab = 'mine'; renderReadingsView(main); }
+      if (ok) { await clearChunks(documentId); showThanks(main); }
       else btn.disabled = false;
     });
   };
@@ -416,7 +469,7 @@ async function renderRecorder(main, documentId, state) {
       ev.currentTarget.disabled = true;
       const ending = (file.name.split('.').pop() || '').toLowerCase();
       const ok = await sendTake(documentId, { blob: file, mime: AUDIO_FORMATS[ending][1], duration: await audioDurationOf(file), ending: AUDIO_FORMATS[ending][0] }, 'file', document.getElementById('rc-status'));
-      if (ok) { await clearChunks(documentId); currentTab = 'mine'; renderReadingsView(main); }
+      if (ok) { await clearChunks(documentId); showThanks(main); }
       else document.getElementById('rc-send-file').disabled = false;
     });
   });
@@ -655,7 +708,7 @@ export async function refreshReadingsBadge() {
   const btn = document.querySelector('.tab-btn[data-tab="readings"]');
   if (!btn) return c;
   const total = c ? c.to_listen + c.to_rerecord : 0;
-  btn.textContent = total ? `Read aloud (${total})` : 'Read aloud';
+  btn.textContent = total ? `Recordings (${total})` : 'Recordings';
   return c;
 }
 
@@ -669,7 +722,7 @@ export async function initReadingNotifications(navigate) {
   toast.className = 'toast-notification work-toast';
   toast.style.bottom = '150px';
   toast.innerHTML = `
-    <div class="toast-title">Read aloud</div>
+    <div class="toast-title">Recordings</div>
     <div class="toast-body">${esc(parts.join('; '))}.</div>
     <div class="btn-row" style="margin:8px 0 0;">
       <button class="btn" id="toast-rd-view" style="padding:4px 10px;">View</button>
@@ -679,7 +732,7 @@ export async function initReadingNotifications(navigate) {
   document.getElementById('toast-rd-close').addEventListener('click', () => toast.remove());
   document.getElementById('toast-rd-view').addEventListener('click', () => {
     toast.remove();
-    if (c.to_listen) currentTab = 'listen';
-    navigate();
+    // To listen: the page of those who listen. Only one's own to record again: My Profile → My recordings.
+    if (c.to_listen) { currentTab = 'listen'; navigate(); } else openMyRecordings();
   });
 }

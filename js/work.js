@@ -2,7 +2,7 @@
 // spiritual home, the same for everyone and silent; here are the things to do, what waits for others, the tools, the credits
 // and the notices of the team. The sections that serve both places appear in both, each with its own dress (core.js quiet()).
 
-import { sb, State, esc, today, isDeptLead, isAnyDeptLead, standingHtml, showGoodPracticesModal, openTranslatePopup } from './core.js?v=20261130151418';
+import { sb, State, esc, today, isDeptLead, isAnyDeptLead, standingHtml, showGoodPracticesModal, openTranslatePopup } from './core.js?v=20261201222831';
 
 const quietly = promise => Promise.resolve(promise).then(r => (r && !r.error ? r.data : null), () => null);
 
@@ -38,7 +38,7 @@ export async function loadWork() {
       open: () => { State.proposalOpen = s.id; window.__renderTab('proposals', 'work'); } });
   }
   const rc = (readCounts && readCounts[0]) || {}, sc = (subCounts && subCounts[0]) || {};
-  if (rc.to_rerecord) todo.push({ rank: 1, tone: 'red', sign: '&#8617;', state: 'To record again', title: n(rc.to_rerecord, 'reading of yours', 'readings of yours'), note: 'Read aloud', action: 'Open', open: () => { State.readingsTab = 'mine'; window.__renderTab('readings', 'home'); } });
+  if (rc.to_rerecord) todo.push({ rank: 1, tone: 'red', sign: '&#8617;', state: 'To record again', title: n(rc.to_rerecord, 'reading of yours', 'readings of yours'), note: 'My Profile → My recordings', action: 'Open', open: () => { State.profileFocus = 'recordings'; window.__renderTab('profile'); } });
   if ((taskReviews || []).length) todo.push({ rank: 4, tone: 'violet', sign: '&#128065;', state: 'For you to review', title: n(taskReviews.length, 'task', 'tasks'), note: '', action: 'Review', open: goTasks('review') });
   if (sc.to_review) todo.push({ rank: 4, tone: sc.overdue ? 'red' : 'violet', sign: '&#128065;', state: 'For you to review', title: n(sc.to_review, 'proposal', 'proposals'), note: sc.overdue ? `${sc.overdue} for over 7 days` : '', action: 'Review', open: () => { State.proposalsTab = 'queue'; window.__renderTab('proposals', 'work'); } });
   if (rc.to_listen) todo.push({ rank: 5, tone: 'violet', sign: '&#128266;', state: 'For you to listen to', title: n(rc.to_listen, 'reading', 'readings'), note: '', action: 'Listen', open: () => { State.readingsTab = 'listen'; window.__renderTab('readings', 'work'); } });
