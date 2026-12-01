@@ -132,8 +132,8 @@ function loadReadingPrefs() {
 function saveReadingPrefs(prefs) { try { localStorage.setItem('readingPrefs', JSON.stringify(prefs)); } catch { /* private mode: not remembered */ } }
 
 // extra.versions (optional): [{ label, doc, text }] - the same text in other languages, shown as buttons in the toolbar;
-// a version whose text is null is loaded when it is first chosen. A "Read aloud" button appears whenever the database
-// says the text shown can be recorded (the same rule as the document's own Read aloud button).
+// a version whose text is null is loaded when it is first chosen. extra.audio (optional): the Urdu recording of the
+// text, played by a "Listen" button that is offered while the Urdu text is on screen.
 export function openReadingView(doc, text, extra = {}) {
   document.getElementById('reading-view')?.remove();
   const versions = extra.versions || [];
@@ -149,9 +149,10 @@ export function openReadingView(doc, text, extra = {}) {
       <button class="btn secondary" id="rv-bigger" aria-label="Bigger text">A+</button>
       <button class="btn secondary" id="rv-mode"></button>
       ${versions.length > 1 ? versions.map((v, i) => `<button class="btn${i ? ' secondary' : ''}" data-rv-version="${i}">${esc(v.label)}</button>`).join('') : ''}
-      <button class="btn secondary" id="rv-aloud" style="display:none;">&#127908; Read aloud</button>
+      ${extra.audio ? '<button class="btn secondary" id="rv-listen">&#128266; Listen</button>' : ''}
       <button class="btn" id="rv-close">Close</button>
     </div>
+    <div id="rv-player" style="display:none;padding:8px 14px;"></div>
     <div class="reading-body" id="rv-scroll">
       <div class="reading-title" id="rv-title-en">${esc(doc.en_title)}</div>
       <div class="reading-title" id="rv-title-ur" dir="rtl" ${doc.ur_title ? '' : 'style="display:none;"'}>${esc(doc.ur_title || '')}</div>
@@ -176,25 +177,21 @@ export function openReadingView(doc, text, extra = {}) {
   document.getElementById('rv-mode').addEventListener('click', () => { prefs.mode = READING_MODES[(READING_MODES.indexOf(prefs.mode) + 1) % READING_MODES.length]; apply(); });
   apply();
 
-  // The other languages, and Read aloud for the text on screen.
-  let shown = doc;
-  const aloudBtn = document.getElementById('rv-aloud');
-  const refreshAloud = () => {
-    aloudBtn.style.display = 'none';
-    const id = shown.document_id;
-    if (!id) return;
-    sb.rpc('reading_state', { p_document_id: id }).then(({ data }) => {
-      if (shown.document_id !== id || !data || !['available', 'mine', 'rerecord'].includes(data.state)) return;
-      aloudBtn.textContent = data.state === 'rerecord' ? '\u{1F3A4} Record again' : '\u{1F3A4} Read aloud';
-      aloudBtn.style.display = '';
-    }, () => {});
+  // The other languages, and Listen (the Urdu recording) while the Urdu text is on screen.
+  const listenBtn = document.getElementById('rv-listen');
+  const playerEl = document.getElementById('rv-player');
+  const refreshListen = shownDoc => {
+    if (!listenBtn) return;
+    const urdu = !shownDoc.language || shownDoc.language === 'URD';
+    listenBtn.style.display = urdu ? '' : 'none';
+    if (!urdu) { playerEl.innerHTML = ''; playerEl.style.display = 'none'; }
   };
-  aloudBtn.addEventListener('click', () => {
-    State.readingTarget = shown.document_id;
-    close();
-    window.__renderTab('readings');
-  });
-  const showVersion = async i => {
+  listenBtn?.addEventListener('click', () => {
+    if (playerEl.style.display !== 'none') { playerEl.innerHTML = ''; playerEl.style.display = 'none'; return; }
+    playerEl.style.display = '';
+    playerEl.innerHTML = '<div></div>';
+    mountAudioPlayer(playerEl.firstElementChild, extra.audio, true);
+  });  const showVersion = async i => {
     const v = versions[i];
     if (!v.text) {
       try {
@@ -203,7 +200,6 @@ export function openReadingView(doc, text, extra = {}) {
       } catch { /* said below */ }
       if (!v.text?.body) { alert('This text could not be opened. Please try again.'); return; }
     }
-    shown = v.doc;
     view.querySelectorAll('[data-rv-version]').forEach(b => b.classList.toggle('secondary', Number(b.dataset.rvVersion) !== i));
     const latin = v.doc.language && v.doc.language !== 'URD';
     const enTitle = v.doc.language === 'ITA' ? (v.doc.it_title || v.doc.en_title) : v.doc.en_title;
@@ -215,10 +211,10 @@ export function openReadingView(doc, text, extra = {}) {
     textEl.dir = textDir(v.text.body, v.doc.language);
     textEl.classList.toggle('reading-text-latin', !!latin);
     document.getElementById('rv-scroll').scrollTop = 0;
-    refreshAloud();
+    refreshListen(v.doc);
   };
   view.querySelectorAll('[data-rv-version]').forEach(b => b.addEventListener('click', () => showVersion(Number(b.dataset.rvVersion))));
-  refreshAloud();
+  refreshListen(doc);
 }
 
 // The Word of Life as Home shows it (word: a row of public_word_of_life()): its Urdu text, and, when the other
@@ -227,6 +223,7 @@ const WOL_LANGS = [['URD', 'Urdu'], ['ENG', 'English'], ['ITA', 'Italian']];
 export async function openWordOfLifeReading(word) {
   const base = { document_id: word.document_id, en_title: word.en_title || '', ur_title: word.ur_title || word.original_title || '', language: word.language };
   let versions = [];
+  let audio = null;
   try {
     const fields = 'document_id,work_id,language,media_type,en_title,ur_title,it_title,title,original_title,access_level,workflow_status,is_preferred';
     const { data: own } = await sb.from('documents').select(fields).eq('document_id', word.document_id);
@@ -234,6 +231,14 @@ export async function openWordOfLifeReading(word) {
     const { data: sibs } = workId ? await sb.from('documents').select(fields).eq('work_id', workId).is('deleted_at', null) : { data: [] };
     const docs = [...(own || []), ...(sibs || []).filter(d => d.document_id !== word.document_id)]
       .filter(d => (!d.media_type || d.media_type === 'DOC') && d.access_level !== 'reserved' && !HIDDEN_DOC_STATUSES.includes(d.workflow_status));
+    // The Urdu recording of the same Work, if there is one.
+    const sound = (sibs || []).filter(d => d.media_type === 'AUD' && !HIDDEN_DOC_STATUSES.includes(d.workflow_status) && (!d.language || d.language === 'URD'));
+    if (sound.length) try {
+      const { data: rs } = await sb.from('audio_readings').select('document_id,path,reader_name').in('document_id', sound.map(d => d.document_id));
+      const r = (rs || []).filter(x => x.path).sort((a, b) => a.document_id - b.document_id)[0];
+      const d = r && sound.find(x => x.document_id === r.document_id);
+      if (d) audio = { ...d, ...r };
+    } catch { /* no recording offered: the texts still open */ }
     const { data: texts } = await sb.from('document_texts').select('document_id,body').in('document_id', docs.map(d => d.document_id));
     const textOf = new Map((texts || []).filter(t => t.body).map(t => [t.document_id, t]));
     for (const [code, label] of WOL_LANGS) {
@@ -241,8 +246,8 @@ export async function openWordOfLifeReading(word) {
         : docs.filter(x => x.language === code && textOf.has(x.document_id)).sort((a, b) => (!!b.is_preferred - !!a.is_preferred) || (a.document_id - b.document_id))[0];
       if (d) versions.push({ label, doc: d, text: code === 'URD' ? { body: word.body } : textOf.get(d.document_id) });
     }
-  } catch { versions = []; }
-  openReadingView(versions.length ? versions[0].doc : base, versions.length ? versions[0].text : { body: word.body }, { versions });
+  } catch { versions = []; audio = null; }
+  openReadingView(versions.length ? versions[0].doc : base, versions.length ? versions[0].text : { body: word.body }, { versions, audio });
 }
 
 function openDocTextPopup(doc, text) {
