@@ -2174,6 +2174,9 @@ export function wireAuthButtons() {
     signupMode = on;
     signupFields.style.display = on ? 'block' : 'none';
     document.getElementById('login-btn').style.display = on ? 'none' : 'flex';
+    // Signing in: the big "New here? Sign up" call to action. Signing up: the small way back.
+    document.getElementById('new-here-block').style.display = on ? 'none' : 'block';
+    document.getElementById('auth-switch-row').style.display = on ? 'block' : 'none';
     document.getElementById('signup-btn').style.display = on ? 'flex' : 'none';
     switchHint.textContent = on ? 'Already have an account?' : 'New here?';
     switchLink.textContent = on ? 'Sign in' : 'Sign up';
@@ -2187,6 +2190,7 @@ export function wireAuthButtons() {
     errBox.textContent = '';
   }
   switchLink.addEventListener('click', () => setSignupMode(!signupMode));
+  document.getElementById('new-here-btn').addEventListener('click', () => setSignupMode(true));
   setSignupMode(false);
   const backToLanding = document.getElementById('back-to-landing');
   if (backToLanding) {

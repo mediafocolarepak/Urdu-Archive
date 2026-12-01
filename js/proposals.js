@@ -125,9 +125,40 @@ function mineStateHtml(r) {
   return `<span class="st ${STATUS_CLASS[r.status] || 'st-grey'}">${STATUS_SIGN[r.status] || ''} ${esc(STATUS_LABELS[r.status] || r.status)}</span>`;
 }
 
+// Number, language and format of every version in a proposal, so cards that share a title can be told apart
+// ("#2126 · Urdu · Text"). Read straight from the documents (each remembers its proposal); if the read is
+// refused the cards simply show without this line.
+const LANG_NAMES = { URD: 'Urdu', ITA: 'Italian', ENG: 'English' };
+const FORMAT_NAMES = { DOC: 'Text', AUD: 'Audio', VID: 'Video' };
+const versionBadge = d => {
+  const lang = d.language ? (LANG_NAMES[d.language] || labelOf(State.langs, d.language) || d.language) : 'No language';
+  return `<span class="count-badge" style="padding:1px 8px;margin:0 6px 4px 0;">#${esc(d.document_id)} &middot; ${esc(lang)} &middot; ${esc(FORMAT_NAMES[d.media_type || 'DOC'] || d.media_type)}</span>`;
+};
+async function versionLinesOf(ids) {
+  const lines = new Map();
+  if (!ids.length) return lines;
+  const add = (id, d) => lines.set(id, (lines.get(id) || '') + versionBadge(d));
+  try {
+    const { data, error } = await sb.from('documents').select('document_id,language,media_type,source_submission_id')
+      .in('source_submission_id', ids).is('deleted_at', null).order('document_id');
+    if (error) throw error;
+    for (const d of data || []) add(d.source_submission_id, d);
+  } catch { /* the line is an extra, not needed */ }
+  // Whatever that read did not return (a reader may not see every document) comes from the proposal itself.
+  await Promise.all(ids.filter(id => !lines.has(id)).map(async id => {
+    try {
+      const det = await sb.rpc('get_submission_detail', { p_id: id });
+      if (det.error) return;
+      for (const v of det.data?.versions || []) if (v.document_id) add(id, v);
+    } catch { /* same: an extra */ }
+  }));
+  return lines;
+}
+
 async function renderMine(main, body) {
   // What must be corrected comes first.
   const rows = (await withStatus(sb.rpc('get_my_submissions'))).slice().sort((a, b) => (b.status === 'to_correct') - (a.status === 'to_correct'));
+  const versionLines = await versionLinesOf(rows.map(r => r.id));
   body.innerHTML = `
     <div class="panel">
       <div class="btn-row" style="margin-top:0;"><button class="btn" id="prop-new">+ New proposal</button></div>
@@ -135,6 +166,7 @@ async function renderMine(main, body) {
         <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
           <div style="font-weight:600;" dir="auto">${esc(r.title) || '<span class="hint">(no title yet)</span>'}</div>
           <div class="hint">${mineStateHtml(r)} &middot; ${esc(r.version_count)} version${r.version_count === 1 ? '' : 's'}</div>
+          ${versionLines.get(r.id) ? `<div style="margin-top:4px;">${versionLines.get(r.id)}</div>` : ''}
           ${r.decision_note ? `<p style="white-space:pre-wrap;margin:6px 0;" dir="auto"><b>Reviewer's note:</b> ${esc(r.decision_note)}</p>` : ''}
           <div class="btn-row">
             ${['draft', 'to_correct'].includes(r.status) ? '<button class="btn prop-edit">Edit</button><button class="btn danger prop-discard">Discard</button>' : '<button class="btn secondary prop-open">Open</button>'}
@@ -823,6 +855,7 @@ async function loadTagSuggestions() {
 
 async function renderQueue(main, body) {
   const rows = await withStatus(sb.rpc('get_submission_queue'));
+  const versionLines = await versionLinesOf(rows.map(r => r.id));
   body.innerHTML = `
     <div class="panel">
       <p class="hint" style="margin-top:0;">Oldest first. Who proposed each one isn't shown. Taking a proposal holds it for you for 48 hours; after that it comes back here by itself.</p>
@@ -830,6 +863,7 @@ async function renderQueue(main, body) {
         <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
           <div style="font-weight:600;" dir="auto">${esc(r.title)}</div>
           <div class="hint">${esc(r.languages)} &middot; waiting ${r.days_waiting === 0 ? 'since today' : `${esc(r.days_waiting)} day${r.days_waiting === 1 ? '' : 's'}`}</div>
+          ${versionLines.get(r.id) ? `<div style="margin-top:4px;">${versionLines.get(r.id)}</div>` : ''}
           <div>
             ${r.overdue ? '<span class="count-badge" style="padding:1px 6px;background:var(--danger);color:#fff;">Over 7 days</span>' : ''}
             ${r.reminder_count ? '<span class="count-badge" style="padding:1px 6px;">Reminder sent</span>' : ''}

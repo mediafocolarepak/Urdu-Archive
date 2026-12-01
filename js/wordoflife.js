@@ -3,7 +3,7 @@
 // before: the Urdu Word of Life of the latest month that has a typed text. Months are counted in Pakistan time.
 
 import { sb, State, esc, popupShell, confirmPopup, alertPopup, helpLinkHtml, titleTrioHtml, canReviewApplications, errorText } from './core.js?v=20261130151418';
-import { openReadingView } from './docdetail.js?v=20261130151418';
+import { openWordOfLifeReading } from './docdetail.js?v=20261130151418';
 
 const MONTHS_AHEAD = 6;
 const HIDDEN_STATES = ['proposed', 'revision', 'pending_publish', 'removed'];
@@ -87,8 +87,7 @@ export async function renderWordOfLifeView(main) {
       <h3 style="margin-top:0;">Month by month</h3>
       <div class="wol-months">${s.months.map(m => monthRowHtml(m, s, m === thisMonth)).join('')}</div>
     </div>`;
-  main.querySelector('#wol-read')?.addEventListener('click', () =>
-    openReadingView({ en_title: s.now.en_title || '', ur_title: s.now.ur_title || s.now.original_title || '', language: s.now.language }, { body: s.now.body }));
+  main.querySelector('#wol-read')?.addEventListener('click', () => openWordOfLifeReading(s.now));
   main.querySelector('#wol-card')?.addEventListener('click', () => {
     State.selectedDocId = s.now.document_id;
     State.dashOpenDetail = true;

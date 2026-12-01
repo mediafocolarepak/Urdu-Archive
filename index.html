@@ -18,6 +18,11 @@
 #login-error, #recovery-error { color: var(--danger); font-size: 12.5px; margin-top: 8px; min-height: 16px; }
 .auth-switch { font-size: 12.5px; text-align: center; margin-top: 10px; color: var(--ink-soft); }
 .auth-switch a { color: var(--accent); cursor: pointer; }
+.new-here { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border, #d9d2c3); text-align: center; }
+.new-here-text { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.btn.big { width: 100%; min-height: 54px; font-size: 20px; font-weight: 700; justify-content: center; }
+.btn.outline { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+#download-app-btn { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -47,7 +52,12 @@
       <button class="btn" id="signup-btn" style="flex:1; display:none;">Sign up</button>
     </div>
     <div id="login-error"></div>
-    <div class="auth-switch"><span id="auth-switch-hint">New here?</span> <a id="auth-switch-link">Sign up</a></div>
+    <div class="new-here" id="new-here-block">
+      <div class="new-here-text">New here?</div>
+      <button class="btn big" id="new-here-btn" type="button">Sign up</button>
+    </div>
+    <div class="auth-switch" id="auth-switch-row" style="display:none;"><span id="auth-switch-hint">Already have an account?</span> <a id="auth-switch-link">Sign in</a></div>
+    <button class="btn big outline" id="download-app-btn" type="button" style="display:none;">Download DUA App</button>
     <div class="auth-switch" id="forgot-password-row"><a id="forgot-password-link">Forgot your password?</a></div>
     <div class="auth-switch"><a id="back-to-landing">&larr; Back</a></div>
   </div>

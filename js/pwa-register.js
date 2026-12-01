@@ -103,9 +103,58 @@ function openIosInstallSteps() {
   document.getElementById('install-steps-close').addEventListener('click', () => backdrop.remove());
 }
 
+// Steps for browsers that give us neither an install prompt nor the iPhone Share sheet (desktop
+// Chrome/Edge before the prompt is ready, Firefox, Samsung Internet...).
+function openGenericInstallSteps() {
+  document.getElementById('install-steps-popup')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.id = 'install-steps-popup';
+  backdrop.className = 'overlay-backdrop';
+  backdrop.innerHTML = `
+    <div class="panel overlay-panel" style="max-width:420px;">
+      <h2 style="margin-top:0;">Get the DUA app</h2>
+      <ol style="padding-left:20px;line-height:1.9;font-size:15px;">
+        <li>Open the browser menu (the three dots <b>&#8942;</b> at the top or bottom of the screen).</li>
+        <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+        <li>Confirm. The DUA icon now sits on your screen, like any other app.</li>
+      </ol>
+      <p class="hint">On a computer with Chrome or Edge, look for the install icon at the right end of the address bar.</p>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button class="btn" id="install-steps-close">Got it</button>
+      </div>
+    </div>`;
+  document.body.appendChild(backdrop);
+  backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.remove(); });
+  document.getElementById('install-steps-close').addEventListener('click', () => backdrop.remove());
+}
+
+// The "Download DUA App" button on the sign-in window: always available (never snoozed) unless
+// the app is already installed. Uses the real install prompt when the browser gave us one,
+// otherwise shows the steps for this device.
+function initLoginDownloadButton() {
+  const btn = document.getElementById('download-app-btn');
+  if (!btn) return;
+  if (isStandalone()) return;
+  btn.style.display = 'flex';
+  btn.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null; // a prompt can only be used once
+      hideInstallBanner();
+    } else if (isIos()) {
+      openIosInstallSteps();
+    } else {
+      openGenericInstallSteps();
+    }
+  });
+  window.addEventListener('appinstalled', () => { btn.style.display = 'none'; });
+}
+
 // Called once from app.js after the page is parsed. Android shows the banner when the browser's
 // install event arrives (above); iPhone has no such event, so it is shown straight away.
 export function initInstallBanner() {
+  initLoginDownloadButton();
   if (isIos()) showInstallBanner();
   else if (deferredInstallPrompt) showInstallBanner();
 }
