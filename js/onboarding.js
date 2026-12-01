@@ -6,7 +6,7 @@
 // "Continue" tiles: the last document opened on this device, and the formation path being read.
 
 import { sb, State, esc } from './core.js?v=20261130151418';
-import { openReadingView } from './docdetail.js?v=20261130151418';
+import { openWordOfLifeReading } from './docdetail.js?v=20261130151418';
 import { lastBookBookmark } from './books.js?v=20261130151418';
 
 // The Urdu names are the ones of the Urdu guides (Documentazione/guide-help/ur1.mjs, ur2.mjs, migration 119): Boards,
@@ -141,8 +141,7 @@ async function fillHomeTop(main) {
     bookMark ? continueTileHtml('data-home-book', 'Continue the book', bookMark.book.title) : '',
   ].join('');
   if (!top.innerHTML.trim()) { top.remove(); return; }
-  top.querySelector('[data-home-word]')?.addEventListener('click', () =>
-    openReadingView({ en_title: word.en_title || '', ur_title: word.ur_title || word.original_title || '', language: word.language }, { body: word.body }));
+  top.querySelector('[data-home-word]')?.addEventListener('click', () => openWordOfLifeReading(word));
   top.querySelector('[data-home-last-doc]')?.addEventListener('click', () => {
     State.selectedDocId = last.id;
     State.dashOpenDetail = true;
