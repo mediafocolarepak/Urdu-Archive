@@ -42,7 +42,8 @@ export async function renderShareComposeView(main) {
   State.shareDocument = null;
   State.chatMessagePrefill = null;
   State.shareDoor = false;
-  let kind = passage ? 'REVISION' : '';
+  let kind = State.shareKind || (passage ? 'REVISION' : '');
+  State.shareKind = null;
   main.innerHTML = `
     <div class="panel share-door">
       <h2>Share with us</h2>

@@ -228,6 +228,17 @@ function wholeIndexHtml(items, current = -1) {
   }).join('');
 }
 
+// "Found a mistake? Tell us": Share with us, already on "Something doesn't work" and with the number of the text being read
+// (Owner's decision, 2026-12-30).
+function reportMistake(doc) {
+  State.selectedDocId = doc.document_id;
+  State.shareDocument = doc.document_id;
+  State.shareKind = 'BUG';
+  State.chatMessagePrefill = null;
+  closeReader(false);
+  window.__renderTab('sharewithus', 'home');
+}
+
 function wholeLeafHtml(it) {
   const lines = it.lines.slice(it.from, it.to);
   const text = lines.map((l, k) => {
@@ -910,12 +921,7 @@ async function showPage(index) {
       const line = e.target.closest('[data-line]');
       if (line) markLine(it, +line.dataset.line);
     });
-    document.getElementById('br-report').addEventListener('click', () => {
-      State.selectedDocId = it.doc.document_id;
-      State.chatMessagePrefill = null;
-      closeReader(false);
-      window.__renderTab('chat');
-    });
+    document.getElementById('br-report').addEventListener('click', () => reportMistake(it.doc));
     return;
   }
   // Urdu first; the reader's choice of language is kept for this page while the book is open.
@@ -954,12 +960,7 @@ async function showPage(index) {
     document.getElementById('br-listen').classList.add('playing');
     mountAudioPlayer(document.getElementById('br-player'), it.audios[0], true);
   });
-  document.getElementById('br-report')?.addEventListener('click', () => {
-    State.selectedDocId = doc.document_id;
-    State.chatMessagePrefill = null;
-    closeReader(false);
-    window.__renderTab('chat');
-  });
+  document.getElementById('br-report')?.addEventListener('click', () => reportMistake(doc));
   // The next page is fetched while this one is read, so turning the page is quick.
   const next = view.items[index + 1];
   const nextDoc = next && (next.urdu || next.italian);
