@@ -2,7 +2,7 @@
 // Every other module imports from this one only (never from each other) to keep the
 // import graph a simple star and avoid circular-import bugs.
 
-import { ico } from './icons.js?v=p20261230203134';
+import { ico } from './icons.js?v=p20261230210436';
 export const SUPABASE_URL = 'https://tvabpsxfwofiqriwbolz.supabase.co';
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR2YWJwc3hmd29maXFyaXdib2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NTQ2OTksImV4cCI6MjEwMjAzMDY5OX0.ltxl-K6lHKp1NC3-t9xzMOML9JVyqrpcQjkHkauiGBY';
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -340,6 +340,7 @@ export const State = {
   optionListsByName: {},  // option_lists rows grouped by list_name, as [code,label] pairs - generic lookup used by SessionCache/combobox
   hayatEditorEdition: '',
   taskPrefill: null,  // { title, description, document_id, document_pages } - set by chat.js's "Create task" button, consumed once by tasks.js's new-task form
+  shareKind: null,           // string - what Share with us opens on ('BUG'...), set by the button that opens it, used once
   chatMessagePrefill: null,  // string - set by docdetail.js's "Report a problem" buttons (optionally with a copied/selected text passage), consumed once by chat.js's compose textarea
   isFormatore: false,  // true if I'm a FORM department member - see boot(); mirrors is_any_formatore() server-side, used to gate "+ New formation path" and "My paths"
   formationSelectedPathId: null,

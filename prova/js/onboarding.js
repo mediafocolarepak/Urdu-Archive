@@ -6,10 +6,10 @@
 // Since 2026-11-23 (Owner's request) Home starts with the Word of Life of the month, as the landing page does, and with
 // "Continue" tiles: the last document opened on this device, and the formation path being read.
 
-import { sb, State, esc } from './core.js?v=p20261230203134';
-import { ico } from './icons.js?v=p20261230203134';
-import { openWordOfLifeReading, wordOfLifeAudio } from './docdetail.js?v=p20261230203134';
-import { lastBookBookmark } from './books.js?v=p20261230203134';
+import { sb, State, esc } from './core.js?v=p20261230210436';
+import { ico } from './icons.js?v=p20261230210436';
+import { openWordOfLifeReading, wordOfLifeAudio } from './docdetail.js?v=p20261230210436';
+import { lastBookBookmark } from './books.js?v=p20261230210436';
 
 // The Urdu names are the ones of the Urdu guides (Documentazione/guide-help/ur1.mjs, ur2.mjs, migration 119): Boards,
 // Formation Paths and Help have one there; the others are named in Latin letters there too, so they stand alone

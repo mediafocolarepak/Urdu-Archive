@@ -1,10 +1,10 @@
 // Reward's tools in My Department (GOVERNANCE.md §6.4): the credits, the compensation runs, the unusual credits, the tokens, the
 // public thanks and the certificates. One screen for each since phase 4 (2026-11-25); people are shown by name.
 
-import { ico } from './icons.js?v=p20261230203134';
-import { authorNames, sb, State, esc, withStatus, isAdmin, popupShell, promptPopup, errorText, labelOf } from './core.js?v=p20261230203134';
-import { openPolicyProposalModal } from './policy.js?v=p20261230203134';
-import { plural, factHtml, tableHtml, namesByIds, nameOnly, decideButtons, itemHtml, wireItems, outcomeHtml, agoText, dayText, personSearch } from './deptui.js?v=p20261230203134';
+import { ico } from './icons.js?v=p20261230210436';
+import { authorNames, sb, State, esc, withStatus, isAdmin, popupShell, promptPopup, errorText, labelOf } from './core.js?v=p20261230210436';
+import { openPolicyProposalModal } from './policy.js?v=p20261230210436';
+import { plural, factHtml, tableHtml, namesByIds, nameOnly, decideButtons, itemHtml, wireItems, outcomeHtml, agoText, dayText, personSearch } from './deptui.js?v=p20261230210436';
 
 const isRfMember = () => State.myDepartments.some(d => d.department_code === 'RF');
 const category = code => labelOf(State.optionListsByName.task_category || [], code) || code;
