@@ -426,7 +426,8 @@ export function inPageBytesToUnicode(bytes, opts) {
   // than let it leak into the Word/PDF output. A lone "-XX" is left alone since a genuine
   // "-" (from -04-F5) followed by ordinary characters that happen to look like hex digits
   // is possible; three in a row from real text is not.
-  out = out.replace(/(-[0-9A-F]{2}){3,}/g, '');
+  // Read frame by frame, only bytes from 7F up can be left over: there "CH-28-12-95" is a date somebody typed.
+  out = out.replace(frames ? /(-(7F|[89A-F][0-9A-F])){3,}/g : /(-[0-9A-F]{2}){3,}/g, '');
   // Safety net #3: per-line plausibility filter, ported from the companion desktop
   // converter's TextCleaner.cs (validated on ~1200 real archive files). Binary noise that
   // survives nets #1/#2 by coincidentally mapping through the same character table as

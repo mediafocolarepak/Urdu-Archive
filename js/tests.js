@@ -145,6 +145,7 @@ assertEqual(normalizeForCompare('Hello, World!.pdf'), 'hello world', 'normalizeF
   assertEqual(read([['باب'], ['(' + String.fromCharCode(2) + ')'], ['سات', 'تاب'], ['باب']], ''), ['باب', '', 'سات', 'تاب'],
     'InPage: every frame is read, a repeated one once, a page number is not text');
   assertEqual(read([['‘‘تاب’’', '××× ×××', 'سات']], ''), ['‘‘تاب’’', 'سات'], 'InPage: a short line in quotes stays, a line of ornaments goes');
+  assertEqual(read([['CH-28-12-95 باب']], ''), ['CH-28-12-95 باب'], 'InPage: a date with hyphens stays');
   assertEqual(oleStream(long.subarray(0, 3000), 'InPage100'), null, 'InPage: a file cut short is not taken for whole');
   assertEqual(inPageBytesToUnicode(story([['باب', 'سات']])).includes('باب\r\nسات'), true, 'InPage: a file that is not a compound file is still read by its markers');
   let refused = false;
