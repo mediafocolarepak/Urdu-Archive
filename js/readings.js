@@ -7,7 +7,7 @@ import { quiet,
   sb, State, esc, withStatus, labelOf, isAdmin, isCoordinator, isDeptMember, AUDIO_BUCKET, AUDIO_FORMATS,
   audioFileProblem, audioDurationOf, mountAudioPlayer, eraseMyAudioFiles,
   helpLinkHtml, confirmPopup, promptPopup
-} from './core.js?v=20261201222831';
+} from './core.js?v=20261230195046';
 
 // AAC in MP4 first, the likeliest to play on every phone; plain 'audio/mp4' can hold Opus, as in Chrome.
 const RECORD_FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -720,7 +720,6 @@ export async function initReadingNotifications(navigate) {
   if (c.to_rerecord) parts.push(`${c.to_rerecord} of yours to record again`);
   const toast = document.createElement('div');
   toast.className = 'toast-notification work-toast';
-  toast.style.bottom = '150px';
   toast.innerHTML = `
     <div class="toast-title">Recordings</div>
     <div class="toast-body">${esc(parts.join('; '))}.</div>

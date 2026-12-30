@@ -1,7 +1,10 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.31 (2026-12-01) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.32 (2026-12-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.32:** the Library starts with every language (§5.20, migrations 198–199, Owner's decision): readers no longer start
+on Urdu, a filter that made a text only in Italian seem not to exist; All languages and Only Urdu are always in sight at the top.
 
 **What changed in v1.31:** Record reading (§5.16, migrations 196–197): a text is recorded from where it is read,
 with Record reading beside Read, instead of from a Read aloud page nobody understood; one's own recordings are in My Profile;
@@ -1085,6 +1088,9 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
 - **Always in sight (Owner's decision, 2026-11-27):** the card of a document in the Library and My Space, its detail, a document
   linked to a board post or to a path, and the pages of the Books show the number, small, and the titles in English, Urdu and
   Italian. A title missing on a record is taken from another version of the same Work.
+- **Every language at first (Owner's decision, 2026-12-30):** the Library no longer starts on Urdu for Users and Operators. Two buttons at
+  the top, All languages and Only Urdu, are always in sight for everyone, and each card says its language. With all languages, Users and
+  Operators see the Urdu texts first.
 - **Not yet done:** the Urdu titles, and what happens when a new text arrives without all three. As of 2026-11-06 only 1 of
   1470 Works has a title in Urdu script. Urdu titles translated by machine are drafts until someone has reviewed them, kept out of `ur_title`.
 

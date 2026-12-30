@@ -10,9 +10,9 @@ import { quiet,
   openFormationPostPopup, canReviewApplications, openTranslatePopup, nextDocumentId, logEntriesHtml,
   ACCESS_LEVELS, canManageReserved, HIDDEN_DOC_STATUSES, isMediaLinkOk, audioFileUrl, DRIVE_AUDIO_PREFIX, mountAudioPlayer, eraseMyAudioFiles,
   textDir, readerChoices, confirmPopup, promptPopup
-} from './core.js?v=20261201222831';
-import { openBookPopup, fillDocBooks } from './books.js?v=20261201222831';
-import { recordText } from './readings.js?v=20261201222831';
+} from './core.js?v=20261230195046';
+import { openBookPopup, fillDocBooks } from './books.js?v=20261230195046';
+import { recordText } from './readings.js?v=20261230195046';
 
 function favLabel(docId) { return State.myFavorites.has(docId) ? '★ Saved ✓' : '☆ Save'; }
 
