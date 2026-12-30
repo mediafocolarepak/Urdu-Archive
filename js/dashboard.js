@@ -1,6 +1,6 @@
-import { ico } from './icons.js?v=20261230201456';
-import { quiet, sb, State, esc, labelOf, optionsHtml, isAdmin, canWrite, ACCESS_LEVELS, canManageReserved, withStatus, DASH_ROW_LIMIT, DASH_SORTABLE, likeSafe, HIDDEN_DOC_STATUSES, docTitlesHtml, docCardHtml } from './core.js?v=20261230201456';
-import { renderDocDetail, createNewDocument } from './docdetail.js?v=20261230201456';
+import { ico } from './icons.js?v=20261230213100';
+import { quiet, sb, State, esc, labelOf, optionsHtml, isAdmin, canWrite, ACCESS_LEVELS, canManageReserved, withStatus, DASH_ROW_LIMIT, DASH_SORTABLE, likeSafe, HIDDEN_DOC_STATUSES, docTitlesHtml, docCardHtml } from './core.js?v=20261230213100';
+import { renderDocDetail, createNewDocument } from './docdetail.js?v=20261230213100';
 
 // The "From the boards" section (84_boards_moderation.sql) was removed on the Owner's request, 2026-11-18: the
 // Library shows only the archive; board posts are in the Boards tab.
@@ -14,6 +14,30 @@ async function loadMediaWorks() {
     aud: new Set(visible.filter(r => r.media_type === 'AUD').map(r => r.work_id)),
     vid: new Set(visible.filter(r => r.media_type === 'VID' && r.external_url).map(r => r.work_id)),
   };
+}
+// Which documents have a typed text, for the "Read" mark on the cards. Asked once every few minutes, after the list is on
+// the screen: about 1400 small rows, a thousand at a time (what the database answers at most).
+let textIds = null, textIdsAt = 0;
+async function loadTextIds() {
+  if (textIds && Date.now() - textIdsAt < 600000) return;
+  const ids = new Set();
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await sb.from('document_texts').select('document_id').order('document_id').range(from, from + 999);
+    if (error) throw error;
+    (data || []).forEach(r => ids.add(String(r.document_id)));
+    if ((data || []).length < 1000) break;
+  }
+  textIds = ids; textIdsAt = Date.now();
+}
+// What can be done with a text, said on its card before opening it (restyling, phase 3): Read, Listen, Watch.
+function marksHtml(r) {
+  const mark = (icon, word) => `<span class="doc-card-mark">${ico(icon)} ${word}</span>`;
+  return (textIds?.has(String(r.document_id)) ? mark('book', 'Read') : '') + (mediaWorks.aud.has(r.work_id) ? mark('sound', 'Listen') : '') + (mediaWorks.vid.has(r.work_id) ? mark('play', 'Watch') : '');
+}
+let shownRows = [];
+function showMarks() {
+  const byId = new Map(shownRows.map(r => [String(r.document_id), r]));
+  document.querySelectorAll('#dash-cards .doc-card').forEach(c => { const r = byId.get(c.dataset.id), box = c.querySelector('.doc-card-marks'); if (r && box) box.innerHTML = marksHtml(r); });
 }
 const AUDIO_ICON = '<span title="Audio" aria-label="Audio">' + ico('sound') + '</span> ';
 const VIDEO_ICON = '<span title="Video" aria-label="Video">' + ico('play') + '</span> ';
@@ -43,15 +67,18 @@ export async function renderDashboardView(main) {
   const isReader = State.currentRole === 'user' || quiet();
   if (isReader) Object.assign(State.dashFilters, { main_topic: '', source: '' });
   main.innerHTML = `
-    <div class="panel${isUser ? ' dash-user' : ''}">
+    <div class="panel lib${isUser ? ' dash-user' : ''}">
+      <div class="lib-head">
       <h2>${heading} <span class="count-badge" id="dash-count"></span></h2>
-      ${isUser ? '<button type="button" class="book-strip" id="dash-book"><span class="book-strip-icon" aria-hidden="true">' + ico('books') + '</span><span class="book-strip-text"><b>Books</b><span>Link-ups &middot; Meditations &middot; Stories of the early days &middot; Word of Life</span></span><span class="start-chevron" aria-hidden="true">&rsaquo;</span></button>' : ''}
       <div class="searchbar">
         <input id="dash-search" type="search" enterkeyhint="search" placeholder="A title or a word" value="${esc(State.dashFilters.search)}">
-        <button class="btn" id="dash-search-go">${ico('search')} Search</button>
+        <button class="btn" id="dash-search-go">${ico('search')} <span>Search</span></button>
+      </div>
+      </div>
+      ${isAdmin() || (canWrite() && !quiet()) ? `<div class="btn-row lib-add">
         ${isAdmin() ? '<button class="btn" id="dash-new">+ New document</button>' : ''}
         ${canWrite() && !quiet() ? '<button class="btn secondary" id="dash-propose">+ Propose content</button>' : ''}
-      </div>
+      </div>` : ''}
       <div class="dash-choices">
       <div class="btn-row dash-lang-choice" role="group" aria-label="Language of the texts">
         <button type="button" class="btn secondary" data-lang="">All languages</button>
@@ -64,6 +91,7 @@ export async function renderDashboardView(main) {
       </div>
       <div class="btn-row dash-search-tools">
         <button type="button" class="btn secondary dash-filters-toggle" id="dash-filters-toggle" aria-expanded="false" aria-controls="dash-filters"><span id="dash-filters-label">More search options</span> <span id="dash-filters-arrow" aria-hidden="true">&#9662;</span></button>
+        <div class="dash-sort"><label for="dash-sort">Order</label><select id="dash-sort" aria-label="Order">${DASH_SORT_OPTIONS.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div>
         <button type="button" class="btn secondary" id="dash-clear-filters">Clear the search</button>
       </div>
       <div class="dash-filters" id="dash-filters">
@@ -93,7 +121,6 @@ export async function renderDashboardView(main) {
         <div>
           <div class="grid-wrap dash-grid-wrap" style="max-height:70vh;"><table class="grid" id="dash-grid"></table></div>
           <p class="hint dash-scroll-hint" style="margin:4px 0 0;">&larr; Scroll sideways to see more columns &rarr;</p>
-          <div class="dash-sort"><label for="dash-sort">Order</label><select id="dash-sort">${DASH_SORT_OPTIONS.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div>
           <div class="dash-cards" id="dash-cards"></div>
           <p class="hint" id="dash-more" hidden>There are more texts than this list can show. Search for a title or a word to find the others.</p>
         </div>
@@ -133,7 +160,6 @@ export async function renderDashboardView(main) {
   document.getElementById('dash-search-go').addEventListener('click', () => { searchBox.blur(); searchNow(); });
   document.getElementById('dash-search-id').addEventListener('input', e => { State.dashFilters.idSearch = e.target.value; refreshDashGrid(); });
   document.getElementById('dash-propose')?.addEventListener('click', () => window.__renderTab('proposals'));
-  document.getElementById('dash-book')?.addEventListener('click', () => window.__renderTab('books'));
   const sortSelect = document.getElementById('dash-sort');
   sortSelect.value = dashSortValue();
   sortSelect.addEventListener('change', () => {
@@ -173,6 +199,7 @@ export async function renderDashboardView(main) {
 
   await loadMediaWorks();
   await refreshDashGrid();
+  loadTextIds().then(showMarks, () => {});
   await renderDocDetail(State.selectedDocId);
   // Coming from a card that opens one document: on a phone, show it at once rather than the list.
   if (State.dashOpenDetail) {
@@ -255,6 +282,11 @@ const DASH_SORT_OPTIONS = [
   ['en_title:desc', 'English title: Z to A'],
 ];
 function dashSortValue() { return `${State.dashSort.col}:${State.dashSort.asc ? 'asc' : 'desc'}`; }
+
+// The way to Books, for readers: among the texts, after the first ones (it was above the search until 2026-12-30, and
+// pushed the list down). Not among the results of a search.
+const BOOKS_AFTER = 10;
+const bookStripHtml = () => '<button type="button" class="book-strip" id="dash-book"><span class="book-strip-icon" aria-hidden="true">' + ico('books') + '</span><span class="book-strip-text"><b>Books</b><span>Link-ups &middot; Meditations &middot; Stories of the early days &middot; Word of Life</span></span><span class="start-chevron" aria-hidden="true">&rsaquo;</span></button>';
 
 // The language of the texts: from the two buttons at the top or from the list under "More search options", kept the same.
 function chooseLanguage(code) {
@@ -375,10 +407,15 @@ export async function refreshDashGrid() {
   const cardsBox = document.getElementById('dash-cards');
   if (cardsBox) {
     // One large card per document: the number, the titles, the author and the date (Owner's request, 2026-11-23).
-    cardsBox.innerHTML = rows.map(r => docCardHtml(r, {
+    shownRows = rows;
+    const cards = rows.map(r => docCardHtml(r, {
       selected: String(r.document_id) === String(State.selectedDocId),
+      marks: marksHtml(r),
       extra: `${r.pending_deletion ? '<span class="count-badge" style="background:var(--danger);color:var(--danger-ink);">pending deletion</span>' : ''}${r.access_level === 'reserved' ? '<span class="count-badge">Reserved</span>' : ''}`,
-    })).join('') || emptyListHtml();
+    }));
+    if (isUser && cards.length && !(f.search || f.withMedia || activeFilters)) cards.splice(BOOKS_AFTER, 0, bookStripHtml());
+    cardsBox.innerHTML = cards.join('') || emptyListHtml();
+    document.getElementById('dash-book')?.addEventListener('click', () => window.__renderTab('books'));
     cardsBox.querySelectorAll('.doc-card-open').forEach(el => el.addEventListener('click', () => selectDoc(el.closest('.doc-card').dataset.id)));
     wireEmptyList(cardsBox);
   }

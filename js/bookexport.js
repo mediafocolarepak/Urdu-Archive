@@ -6,7 +6,7 @@
 //   opens in a new tab ready to print, and the person chooses "Save as PDF".
 // Nothing is sent anywhere: the file is made on the device.
 
-import { esc } from './core.js?v=20261230201456';
+import { esc } from './core.js?v=20261230213100';
 
 // The book: { title, title_ur, title_it, author, about, cover (HTML), parts: [{ heading, notes: [text], rtl, paras: [text] }] }.
 const URDU = /[؀-ۿ]/;

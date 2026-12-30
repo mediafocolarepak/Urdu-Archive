@@ -1,7 +1,11 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.32 (2026-12-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.33 (2026-12-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.33:** the screens of the readers (§5.20, Owner's decision, no migration): on Home the Word of Life comes first, with Read and
+Listen, and on a phone the sections are in two columns; the cards of the Library say what can be read, heard or watched; "Found a mistake? Tell us" opens
+Share with us on "Something doesn't work", with the number of the text.
 
 **What changed in v1.32:** the Library starts with every language (§5.20, migrations 198–199, Owner's decision): readers no longer start
 on Urdu, a filter that made a text only in Italian seem not to exist; All languages and Only Urdu are always in sight at the top.
@@ -1091,6 +1095,11 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
 - **Every language at first (Owner's decision, 2026-12-30):** the Library no longer starts on Urdu for Users and Operators. Two buttons at
   the top, All languages and Only Urdu, are always in sight for everyone, and each card says its language. With all languages, Users and
   Operators see the Urdu texts first.
+- **The screens of the readers (Owner's decision, 2026-12-30):** Home opens on the Word of Life, with Read and, when its Work has an Urdu recording,
+  Listen. On a phone the sections are in two columns, so all are in sight; this replaces one per row (2026-11-18). In the Library the way to Books is
+  after the first ten texts, and each card says whether the text can be read, listened to or watched. On the card of a document Read comes first.
+- **Found a mistake (Owner's decision, 2026-12-30):** "Found a mistake? Tell us", at the end of each page of a book, opens Share with us on "Something
+  doesn't work" with the document number already written, for everyone. It goes to Coordinators and Admins.
 - **Not yet done:** the Urdu titles, and what happens when a new text arrives without all three. As of 2026-11-06 only 1 of
   1470 Works has a title in Urdu script. Urdu titles translated by machine are drafts until someone has reviewed them, kept out of `ur_title`.
 

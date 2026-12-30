@@ -2,7 +2,7 @@
 // PROJECT_HANDOFF_v15.md). Personal and private: each user only ever sees their own favorites,
 // enforced by RLS on user_favorites, not by anything in this module.
 
-import { quiet, sb, State, esc, labelOf, withStatus, isDocPostable, openBoardPostPopup, openFormationPostPopup, canReviewApplications, canWrite, openTranslatePopup, docCardHtml } from './core.js?v=20261230201456';
+import { quiet, sb, State, esc, labelOf, withStatus, isDocPostable, openBoardPostPopup, openFormationPostPopup, canReviewApplications, canWrite, openTranslatePopup, docCardHtml } from './core.js?v=20261230213100';
 
 // Since 2026-11-23 (Owner's request) the saved documents are the same large cards as the Library: a tap opens the
 // document's card. Remove is small, under each one. The tokens of appreciation are in My Profile.
@@ -12,7 +12,7 @@ export async function renderMySpaceView(main) {
     .order('created_at', { ascending: false }));
 
   main.innerHTML = `
-    <div class="panel">
+    <div class="panel lib">
       <h2>My Space <span class="count-badge">${rows.length}</span></h2>
       <p class="hint" style="margin:-4px 0 12px;">The documents you saved with &#9734; Save.</p>
       ${canWrite() && !quiet() ? '<div class="btn-row" style="margin:0 0 8px;"><button class="btn secondary" id="myspace-translate">Translate a text</button></div>' : ''}
@@ -34,7 +34,7 @@ export async function renderMySpaceView(main) {
         ${canAddToBoard ? `<button class="btn secondary" data-addboard="${esc(doc.document_id)}">+ Board</button>` : ''}
         ${canAddToPath ? `<button class="btn secondary" data-addpath="${esc(doc.document_id)}">+ Path</button>` : ''}
       </div>` });
-  }).join('') || `<div class="empty-msg">Nothing saved yet. Open a document in the ${['user', 'operator'].includes(State.currentRole) ? 'Library' : 'Dashboard'} and press &#9734; Save.</div>`;
+  }).join('') || `<div class="empty-msg">Nothing saved yet. Open a document in the Library and press &#9734; Save.</div>`;
 
   // A tap on the card opens the document itself, not the list (on a phone its card comes straight up).
   cardsBox.querySelectorAll('.doc-card-open').forEach(btn => {

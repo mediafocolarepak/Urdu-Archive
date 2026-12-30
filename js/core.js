@@ -2,7 +2,7 @@
 // Every other module imports from this one only (never from each other) to keep the
 // import graph a simple star and avoid circular-import bugs.
 
-import { ico } from './icons.js?v=20261230201456';
+import { ico } from './icons.js?v=20261230213100';
 export const SUPABASE_URL = 'https://tvabpsxfwofiqriwbolz.supabase.co';
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR2YWJwc3hmd29maXFyaXdib2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NTQ2OTksImV4cCI6MjEwMjAzMDY5OX0.ltxl-K6lHKp1NC3-t9xzMOML9JVyqrpcQjkHkauiGBY';
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -340,6 +340,7 @@ export const State = {
   optionListsByName: {},  // option_lists rows grouped by list_name, as [code,label] pairs - generic lookup used by SessionCache/combobox
   hayatEditorEdition: '',
   taskPrefill: null,  // { title, description, document_id, document_pages } - set by chat.js's "Create task" button, consumed once by tasks.js's new-task form
+  shareKind: null,           // string - what Share with us opens on ('BUG'...), set by the button that opens it, used once
   chatMessagePrefill: null,  // string - set by docdetail.js's "Report a problem" buttons (optionally with a copied/selected text passage), consumed once by chat.js's compose textarea
   isFormatore: false,  // true if I'm a FORM department member - see boot(); mirrors is_any_formatore() server-side, used to gate "+ New formation path" and "My paths"
   formationSelectedPathId: null,
@@ -432,13 +433,14 @@ export function titleTrioHtml(d, { others = [], num = true, small = false } = {}
 }
 // A document as a large card (Owner's request, 2026-11-23): the number, the English title, the Urdu title in Nastaliq,
 // then the author and the date. The whole card is one button. Used by the Library and My Space.
-export function docCardHtml(d, { selected = false, extra = '' } = {}) {
+// marks: what can be done with it (Read, Listen, Watch), beside the number.
+export function docCardHtml(d, { selected = false, extra = '', marks = null } = {}) {
   const { en: english, ur: urdu, it: italian, itTranslated } = titleTrio(d);
   const facts = [labelOf(State.authors, d.author), docDateLabel(d)].filter(Boolean).map(esc).join(' &middot; ');
   return `
     <div class="doc-card${selected ? ' selected' : ''}" data-id="${esc(d.document_id)}">
       <button type="button" class="doc-card-open">
-        <span class="doc-card-num">#${esc(d.document_id)}${d.language ? ` <span class="doc-card-lang">${esc(labelOf(State.langs, d.language))}</span>` : ''}</span>
+        <span class="doc-card-num">#${esc(d.document_id)}${d.language ? ` <span class="doc-card-lang">${esc(labelOf(State.langs, d.language))}</span>` : ''}${marks === null ? '' : `<span class="doc-card-marks">${marks}</span>`}</span>
         ${english ? `<span class="doc-card-en" dir="auto">${esc(english)}</span>` : ''}
         ${urdu ? `<span class="doc-card-ur" dir="rtl" lang="ur">${esc(urdu)}</span>` : ''}
         ${italian ? `<span class="doc-card-it" dir="auto" lang="it">${esc(italian)}${itTranslated ? ' <span class="doc-title-mark">(translated)</span>' : ''}</span>` : ''}
