@@ -5,10 +5,11 @@
 // Step C (migration 188): the last 12 weeks, readings by branch, "since your last visit", favourites, "Go to..." and
 // "Print the week". Without 188 those are simply not there.
 
-import { sb, State, esc, isAdmin, isDeptMember, today, popupShell, labelOf } from './core.js?v=20261230195046';
-import { departmentsWaiting, renderDepartmentsOverviewView } from './mydepartment.js?v=20261230195046';
-import { deptLabel } from './deptui.js?v=20261230195046';
-import { openFindWork } from './findwork.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, State, esc, isAdmin, isDeptMember, today, popupShell, labelOf } from './core.js?v=20261230201456';
+import { departmentsWaiting, renderDepartmentsOverviewView } from './mydepartment.js?v=20261230201456';
+import { deptLabel } from './deptui.js?v=20261230201456';
+import { openFindWork } from './findwork.js?v=20261230201456';
 
 const quietly = promise => Promise.resolve(promise).then(r => (r && !r.error ? r.data : null), () => null);
 const daysSince = when => (when ? Math.max(0, Math.round((new Date(today() + 'T00:00') - new Date(String(when).slice(0, 10) + 'T00:00')) / 86400000)) : null);
@@ -309,7 +310,7 @@ export async function renderOverviewView(main, menu) {
   const extra = trendsHtml(trends) + branchesHtml(trends);
   main.innerHTML = `
     <div class="panel ov-head"><div class="ov-head-top"><h2>Overview <span class="ov-print-date">${esc(new Date(today() + 'T00:00').toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }))}</span></h2>
-      <div class="btn-row ov-head-btns"><button type="button" class="btn secondary" id="ov-goto">&#8981; Go to&hellip;</button><button type="button" class="btn secondary" id="ov-fav">&#9734; Favourites</button><button type="button" class="btn secondary" id="ov-print">Print the week</button></div></div>
+      <div class="btn-row ov-head-btns"><button type="button" class="btn secondary" id="ov-goto">${ico('search')} Go to&hellip;</button><button type="button" class="btn secondary" id="ov-fav">&#9734; Favourites</button><button type="button" class="btn secondary" id="ov-print">Print the week</button></div></div>
       <p class="hint">${w.total ? `${w.total} ${w.total === 1 ? 'thing is' : 'things are'} waiting for you. The oldest first.` : 'Nothing is waiting for you. Thank you!'}</p>
       ${sinceHtml(trends, lastVisit)}</div>
     <section class="ov-section">

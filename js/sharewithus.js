@@ -7,7 +7,8 @@
 // dispatched in app.js exactly like chat.js already splits admin/user - see renderTab('chat')
 // there for the precedent this follows.
 
-import { nameMapForIds, sb, State, esc, labelOf, withStatus, isAdmin, isAnyDeptLead, canRecordAudio, mountVoiceRecorder, uploadVoice } from './core.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { nameMapForIds, sb, State, esc, labelOf, withStatus, isAdmin, isAnyDeptLead, canRecordAudio, mountVoiceRecorder, uploadVoice } from './core.js?v=20261230201456';
 
 function formatDateTime(iso) { return esc((iso || '').slice(0, 16).replace('T', ' ')); }
 
@@ -22,13 +23,13 @@ const SHARE_AUDIO_BUCKET = 'share-with-us-audio';
 // (chat_messages), read by Coordinators and Admins, and the ideas by the leads too (166_ideas_for_leads.sql). Speaking comes
 // first, writing second; after sending, a large "Thank you". The answers of both kinds are in one list.
 const SHARE_KINDS = [
-  ['EXPERIENCE', '&#128155;', 'My experience with the App'],
-  ['SUGGESTION', '&#128161;', 'How to improve the app, an idea'],
-  ['REVISION', '&#128214;', 'A mistake in a text'],
-  ['BUG', '&#9888;&#65039;', "Something doesn't work"],
+  ['EXPERIENCE', ico('heart'), 'My experience with the App'],
+  ['SUGGESTION', ico('idea'), 'How to improve the app, an idea'],
+  ['REVISION', ico('book'), 'A mistake in a text'],
+  ['BUG', ico('warning'), "Something doesn't work"],
 ];
 const kindLabel = code => (SHARE_KINDS.find(k => k[0] === code) || [])[2] || labelOf(State.optionListsByName.report_type || [], code) || code;
-const kindSign = code => (SHARE_KINDS.find(k => k[0] === code) || [])[1] || '&#128172;';
+const kindSign = code => (SHARE_KINDS.find(k => k[0] === code) || [])[1] || ico('chat');
 const REPORT_AUDIO_BUCKET = 'report-audio';
 
 export async function renderShareComposeView(main) {
@@ -89,7 +90,7 @@ export async function renderShareComposeView(main) {
     }
     main.innerHTML = `
       <div class="panel thank-you">
-        <div class="thank-you-mark" aria-hidden="true">&#10004;</div>
+        <div class="thank-you-mark" aria-hidden="true">${ico('check')}</div>
         <h2>Thank you</h2>
         <p>What you shared has reached the team. Our answer, if there is one, will appear under "What you shared, and our answers".</p>
         <div class="btn-row" style="justify-content:center;">
@@ -129,7 +130,7 @@ async function refreshOwnThread(user) {
         <div class="chat-meta"><span aria-hidden="true">${kindSign(kind)}</span> ${esc(kindLabel(kind))}${m.document_id ? ` &middot; #${esc(m.document_id)}` : ''} &middot; ${formatDateTime(m.created_at)}</div>
         ${m.body || m.message_text ? `<div dir="auto" style="white-space:pre-wrap;">${esc(m.body || m.message_text)}</div>` : ''}
         ${audioPlayerHtml(m, mine ? shareAudio : reportAudio)}
-        ${thanks.length ? `<div class="chat-meta" style="margin-top:4px;">&#128591; Thanked by ${thanks.map(r => esc(nameMap[r.user_id])).join(', ')}</div>` : ''}
+        ${thanks.length ? `<div class="chat-meta" style="margin-top:4px;">${ico('heart')} Thanked by ${thanks.map(r => esc(nameMap[r.user_id])).join(', ')}</div>` : ''}
       </div>
       ${answers.map(([who, at, text]) => `<div class="chat-bubble from-other"><div class="chat-meta">${esc(who)} &middot; ${formatDateTime(at)}</div><div dir="auto" style="white-space:pre-wrap;">${esc(text)}</div></div>`).join('')}`;
   }).join('');
@@ -206,7 +207,7 @@ async function refreshInbox(user) {
         ${m.body ? `<div dir="auto" style="margin:6px 0;">${esc(m.body)}</div>` : ''}
         ${audioPlayerHtml(m, audioUrlByPath)}
         <div class="btn-row" style="align-items:center;">
-          <button class="btn ${iThanked ? '' : 'secondary'} swu-thank-btn" style="padding:4px 10px;" data-id="${m.id}" data-next="${!iThanked}">&#128591; ${iThanked ? 'Thanked' : 'Thank you'}</button>
+          <button class="btn ${iThanked ? '' : 'secondary'} swu-thank-btn" style="padding:4px 10px;" data-id="${m.id}" data-next="${!iThanked}">${ico('heart')} ${iThanked ? 'Thanked' : 'Thank you'}</button>
           ${msgReactions.length ? `<span class="hint">${msgReactions.map(r => esc(nameMap[r.user_id] || '')).join(', ')}</span>` : ''}
         </div>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">

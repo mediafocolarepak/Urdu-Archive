@@ -1,5 +1,6 @@
-import { quiet, sb, State, esc, labelOf, optionsHtml, isAdmin, canWrite, ACCESS_LEVELS, canManageReserved, withStatus, DASH_ROW_LIMIT, DASH_SORTABLE, likeSafe, HIDDEN_DOC_STATUSES, docTitlesHtml, docCardHtml } from './core.js?v=20261230195046';
-import { renderDocDetail, createNewDocument } from './docdetail.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { quiet, sb, State, esc, labelOf, optionsHtml, isAdmin, canWrite, ACCESS_LEVELS, canManageReserved, withStatus, DASH_ROW_LIMIT, DASH_SORTABLE, likeSafe, HIDDEN_DOC_STATUSES, docTitlesHtml, docCardHtml } from './core.js?v=20261230201456';
+import { renderDocDetail, createNewDocument } from './docdetail.js?v=20261230201456';
 
 // The "From the boards" section (84_boards_moderation.sql) was removed on the Owner's request, 2026-11-18: the
 // Library shows only the archive; board posts are in the Boards tab.
@@ -14,8 +15,8 @@ async function loadMediaWorks() {
     vid: new Set(visible.filter(r => r.media_type === 'VID' && r.external_url).map(r => r.work_id)),
   };
 }
-const AUDIO_ICON = '<span title="Audio" aria-label="Audio">&#128266;</span> ';
-const VIDEO_ICON = '<span title="Video" aria-label="Video">&#9654;</span> ';
+const AUDIO_ICON = '<span title="Audio" aria-label="Audio">' + ico('sound') + '</span> ';
+const VIDEO_ICON = '<span title="Video" aria-label="Video">' + ico('play') + '</span> ';
 const mediaIcons = r => (mediaWorks.aud.has(r.work_id) ? AUDIO_ICON : '') + (mediaWorks.vid.has(r.work_id) ? VIDEO_ICON : '');
 
 export async function renderDashboardView(main) {
@@ -44,10 +45,10 @@ export async function renderDashboardView(main) {
   main.innerHTML = `
     <div class="panel${isUser ? ' dash-user' : ''}">
       <h2>${heading} <span class="count-badge" id="dash-count"></span></h2>
-      ${isUser ? '<button type="button" class="book-strip" id="dash-book"><span class="book-strip-icon" aria-hidden="true">&#128218;</span><span class="book-strip-text"><b>Books</b><span>Link-ups &middot; Meditations &middot; Stories of the early days &middot; Word of Life</span></span><span class="start-chevron" aria-hidden="true">&rsaquo;</span></button>' : ''}
+      ${isUser ? '<button type="button" class="book-strip" id="dash-book"><span class="book-strip-icon" aria-hidden="true">' + ico('books') + '</span><span class="book-strip-text"><b>Books</b><span>Link-ups &middot; Meditations &middot; Stories of the early days &middot; Word of Life</span></span><span class="start-chevron" aria-hidden="true">&rsaquo;</span></button>' : ''}
       <div class="searchbar">
         <input id="dash-search" type="search" enterkeyhint="search" placeholder="A title or a word" value="${esc(State.dashFilters.search)}">
-        <button class="btn" id="dash-search-go">&#128269; Search</button>
+        <button class="btn" id="dash-search-go">${ico('search')} Search</button>
         ${isAdmin() ? '<button class="btn" id="dash-new">+ New document</button>' : ''}
         ${canWrite() && !quiet() ? '<button class="btn secondary" id="dash-propose">+ Propose content</button>' : ''}
       </div>
@@ -58,7 +59,7 @@ export async function renderDashboardView(main) {
       </div>
       <div class="btn-row dash-media-choice" role="group" aria-label="What to show">
         <button class="btn ${media ? 'secondary' : ''}" data-media="all" aria-pressed="${!media}">Everything</button>
-        <button class="btn ${media ? '' : 'secondary'}" data-media="media" aria-pressed="${media}">&#128266; To listen or watch</button>
+        <button class="btn ${media ? '' : 'secondary'}" data-media="media" aria-pressed="${media}">${ico('sound')} To listen or watch</button>
       </div>
       </div>
       <div class="btn-row dash-search-tools">
@@ -79,10 +80,10 @@ export async function renderDashboardView(main) {
         <div class="field"><label>Language</label><select id="f-language">${optionsHtml(State.langs, State.dashFilters.language, true, 'All')}</select></div>
       </div>
       ${isUser ? '' : `<div class="field" style="display:flex;flex-wrap:wrap;gap:6px 24px;">
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:12.5px;">
+        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
           <input type="checkbox" id="f-legacy" ${State.dashFilters.legacyOnly ? 'checked' : ''}> Show only documents from the original Access import
         </label>
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:12.5px;">
+        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
           <input type="checkbox" id="f-pending" ${State.dashFilters.pendingOnly ? 'checked' : ''}> Show only documents marked for deletion
         </label>
       </div>`}
@@ -342,7 +343,7 @@ export async function refreshDashGrid() {
     <tbody>${rows.map(r => {
       const star = r.is_preferred ? '&#9733; ' : '';
       return `<tr data-id="${esc(r.document_id)}" class="${String(r.document_id) === String(State.selectedDocId) ? 'selected' : ''}">
-      <td>${esc(r.document_id)}<div class="dash-row-lang">${esc(labelOf(State.langs, r.language))}</div>${r.pending_deletion ? ' <span class="count-badge" style="padding:1px 6px;background:var(--danger);color:#fff;">pending deletion</span>' : ''}${r.access_level === 'reserved' ? ' <span class="count-badge" style="padding:1px 6px;">Reserved</span>' : ''}</td>
+      <td>${esc(r.document_id)}<div class="dash-row-lang">${esc(labelOf(State.langs, r.language))}</div>${r.pending_deletion ? ' <span class="count-badge" style="padding:1px 6px;background:var(--danger);color:var(--danger-ink);">pending deletion</span>' : ''}${r.access_level === 'reserved' ? ' <span class="count-badge" style="padding:1px 6px;">Reserved</span>' : ''}</td>
       <td>${docTitlesHtml(r, star + mediaIcons(r))}</td>
       <td>${esc(labelOf(State.authors, r.author))}</td>
       <td>${esc(r.place)}</td>
@@ -376,7 +377,7 @@ export async function refreshDashGrid() {
     // One large card per document: the number, the titles, the author and the date (Owner's request, 2026-11-23).
     cardsBox.innerHTML = rows.map(r => docCardHtml(r, {
       selected: String(r.document_id) === String(State.selectedDocId),
-      extra: `${r.pending_deletion ? '<span class="count-badge" style="background:var(--danger);color:#fff;">pending deletion</span>' : ''}${r.access_level === 'reserved' ? '<span class="count-badge">Reserved</span>' : ''}`,
+      extra: `${r.pending_deletion ? '<span class="count-badge" style="background:var(--danger);color:var(--danger-ink);">pending deletion</span>' : ''}${r.access_level === 'reserved' ? '<span class="count-badge">Reserved</span>' : ''}`,
     })).join('') || emptyListHtml();
     cardsBox.querySelectorAll('.doc-card-open').forEach(el => el.addEventListener('click', () => selectDoc(el.closest('.doc-card').dataset.id)));
     wireEmptyList(cardsBox);

@@ -3,13 +3,14 @@
 // alone publishes. Everything goes through server functions, in one transaction: this module only
 // collects and shows, and the database is the real gate.
 
+import { ico } from './icons.js?v=20261230201456';
 import {
   sb, State, esc, withStatus, optionsHtml, labelOf, isAdmin, isCoordinator, canManageReserved, canWrite, BUCKET, likeSafe,
   titleOverlapScore, ACCESS_LEVELS, readPdfPageCountFromBlob, getDriveAccessToken, uploadPdfToGDrive,
   AUDIO_BUCKET, AUDIO_FORMATS, audioFileProblem, audioDurationOf, HIDDEN_DOC_STATUSES, isMediaLinkOk, videoLinkHtml, mountAudioPlayer,
   helpLinkHtml, textDir, confirmPopup, promptPopup, loadLibrary
-} from './core.js?v=20261230195046';
-import { fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261230195046';
+} from './core.js?v=20261230201456';
+import { fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261230201456';
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // the Supabase Free plan's limit per file
 const FORMATS = [['DOC', 'Text or PDF'], ['AUD', 'Audio'], ['VID', 'Video']];
@@ -22,7 +23,7 @@ const STATUS_LABELS = {
 };
 // The same colours of state as in Tasks, with a sign and a word.
 const STATUS_CLASS = { draft: 'st-grey', submitted: 'st-violet', to_correct: 'st-red', published: 'st-green', rejected: 'st-grey' };
-const STATUS_SIGN = { draft: '&#9998;', submitted: '&#8987;', to_correct: '&#8617;', published: '&#10003;', rejected: '&#10005;' };
+const STATUS_SIGN = { draft: ico('pencil'), submitted: ico('wait'), to_correct: ico('back'), published: '&#10003;', rejected: '&#10005;' };
 const EVENT_LABELS = {
   created: 'Created', submitted: 'Sent for review', resubmitted: 'Sent again after correcting',
   withdrawn: 'Taken back', discarded: 'Discarded', reminder: 'Reminder sent', claimed: 'A reviewer took it',
@@ -120,7 +121,7 @@ export async function renderProposalsView(main) {
 function mineStateHtml(r) {
   if (r.status === 'submitted') {
     const wait = r.days_waiting === 0 ? 'since today' : `for ${r.days_waiting} day${r.days_waiting === 1 ? '' : 's'}`;
-    return `<span class="st st-violet">&#8987; Awaiting review</span> ${wait}${r.in_review ? ' &middot; a reviewer is working on it' : ''}`;
+    return `<span class="st st-violet">${ico('wait')} Awaiting review</span> ${wait}${r.in_review ? ' &middot; a reviewer is working on it' : ''}`;
   }
   return `<span class="st ${STATUS_CLASS[r.status] || 'st-grey'}">${STATUS_SIGN[r.status] || ''} ${esc(STATUS_LABELS[r.status] || r.status)}</span>`;
 }
@@ -865,7 +866,7 @@ async function renderQueue(main, body) {
           <div class="hint">${esc(r.languages)} &middot; waiting ${r.days_waiting === 0 ? 'since today' : `${esc(r.days_waiting)} day${r.days_waiting === 1 ? '' : 's'}`}</div>
           ${versionLines.get(r.id) ? `<div style="margin-top:4px;">${versionLines.get(r.id)}</div>` : ''}
           <div>
-            ${r.overdue ? '<span class="count-badge" style="padding:1px 6px;background:var(--danger);color:#fff;">Over 7 days</span>' : ''}
+            ${r.overdue ? '<span class="count-badge" style="padding:1px 6px;background:var(--danger);color:var(--danger-ink);">Over 7 days</span>' : ''}
             ${r.reminder_count ? '<span class="count-badge" style="padding:1px 6px;">Reminder sent</span>' : ''}
             ${r.is_reserved ? '<span class="count-badge" style="padding:1px 6px;">Reserved</span>' : ''}
             ${r.mine ? '<span class="count-badge" style="padding:1px 6px;">Yours</span>' : ''}

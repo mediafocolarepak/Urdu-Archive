@@ -7,12 +7,13 @@
 // see who, via a security definer function (board_post_readers) that checks the permission
 // itself, the same pattern as is_board_editor()/document_is_postable() in 71_boards.sql.
 
+import { ico } from './icons.js?v=20261230201456';
 import { titleTrioHtml,
   quiet, sb, State, esc, withStatus, canReviewApplications, nameMapForIds,
   openBoardPostPopup, likeSafe, DEFAULT_BOARD_FOR_MEMBERSHIP, BOARD_MEDIA_BUCKET, ackBoardPolicy,
   canWrite, isMediaLinkOk,
   helpLinkHtml, promptPopup
-} from './core.js?v=20261230195046';
+} from './core.js?v=20261230201456';
 
 // Shown once, before a person's first post (84_boards_moderation.sql) - keep this in sync with
 // the Help guide "boards" (116_help_redesign.sql), which says the same thing in its own section.
@@ -275,7 +276,7 @@ async function renderPostsForBoard(boardCode, posts, docById, textById, myId, ma
 function looksAfter(code) { return State.myBoards.has(code) && !quiet(); }
 
 const STATUS_BADGE = {
-  pending: '<span class="hint" style="color:#b8860b;">Pending review</span>',
+  pending: '<span class="hint" style="color:var(--st-amber);">Pending review</span>',
   rejected: '<span class="hint" style="color:var(--danger);">Rejected</span>',
 };
 
@@ -297,7 +298,7 @@ function renderPostCard(p, doc, text, myId, iRead, readCount, alreadyPromoted, a
   return `
     <div class="panel board-post" data-id="${p.id}">
       <div class="btn-row" style="justify-content:space-between;align-items:flex-start;margin:0 0 4px;">
-        <div class="board-post-title" dir="auto">${p.pinned ? '📌 ' : ''}${esc(p.title)}</div>
+        <div class="board-post-title" dir="auto">${p.pinned ? ico('pin') + ' ' : ''}${esc(p.title)}</div>
         ${STATUS_BADGE[p.status] || ''}
       </div>
       <div class="hint">posted by <span class="board-post-author">…</span> &middot; ${esc((p.created_at || '').slice(0, 10))}</div>

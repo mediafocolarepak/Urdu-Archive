@@ -3,8 +3,9 @@
 // module is only their screen. Since phase 4 (2026-11-25) each rule is a plain sentence, and people are shown by name. Used by
 // My Department (tab Rules, and "To decide" in Today), by Reward's certificates and by Options (admin.js).
 
-import { sb, State, esc, withStatus, canProposePolicyChange, canApprovePolicyChange, popupShell, errorText, labelOf } from './core.js?v=20261230195046';
-import { deptLabel, namesByIds, itemHtml, wireItems, decideButtons, agoText, dayText, outcomeHtml } from './deptui.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, State, esc, withStatus, canProposePolicyChange, canApprovePolicyChange, popupShell, errorText, labelOf } from './core.js?v=20261230201456';
+import { deptLabel, namesByIds, itemHtml, wireItems, decideButtons, agoText, dayText, outcomeHtml } from './deptui.js?v=20261230201456';
 
 // Who may propose a change to each policy_values key (GOVERNANCE.md §2.8). task_category_rates and task_reputation_tiers are
 // Reward's alone.
@@ -192,7 +193,7 @@ export async function renderRules(box, code) {
   ];
   const canRf = canProposePolicyChange('RF');
   const ruleRow = (text, side) => `<div class="rule"><div class="rule-text">${text}</div><div class="rule-side">${side}</div></div>`;
-  const waits = '<span class="hint">&#8987; A change is waiting</span>';
+  const waits = '<span class="hint">' + ico('wait') + ' A change is waiting</span>';
 
   box.innerHTML = `
     ${items.length ? `<section><h3 class="dep-h">Waiting for an Admin <span class="dep-n">${items.length}</span></h3>${items.map(itemHtml).join('')}</section>` : ''}

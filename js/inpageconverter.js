@@ -8,7 +8,7 @@
 // raw .inp binary directly (locates the content block via fixed byte markers, then maps
 // each InPage glyph code to its Unicode Arabic/Urdu codepoint), so no InPage clipboard
 // step is needed. Rewritten here as a pure function instead of relying on globals.
-import { sb, canWrite, isAdmin, esc, withStatus, getDriveAccessToken, driveUploadOrReplace, confirmPopup, loadLibrary, printWhenReady } from './core.js?v=20261230195046';
+import { sb, canWrite, isAdmin, esc, withStatus, getDriveAccessToken, driveUploadOrReplace, confirmPopup, loadLibrary, printWhenReady } from './core.js?v=20261230201456';
 
 const DEFAULT_OPTIONS = {
   urdu: true,          // Urdu glyph variants (ک ی ہ ھ ں...) vs. plain Arabic ones
@@ -413,7 +413,7 @@ export async function renderInPageConverterView(main) {
       </div>
       <div class="field" style="margin-top:14px;">
         <label>Converted text (editable — review before generating Word/PDF)</label>
-        <textarea id="ipc-preview" rows="16" dir="rtl" style="font-size:16px;"></textarea>
+        <textarea id="ipc-preview" rows="16" dir="rtl" style="font-size:var(--fs-3);"></textarea>
       </div>
       <div class="btn-row">
         <button class="btn secondary" id="ipc-word" disabled>Download Word (.docx)</button>
@@ -536,10 +536,10 @@ function bulkTextImportPanel() {
         <div class="hint">Pick the top folder of the InPage archive; anything that isn't a .inp file is ignored.</div>
       </div>
       <div class="field" style="display:flex;flex-wrap:wrap;gap:6px 24px;">
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:12.5px;">
+        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
           <input type="checkbox" id="bti-overwrite"> Replace text that is already stored (never touches reviewed text)
         </label>
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:12.5px;">
+        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
           <input type="checkbox" id="bti-include-suspect"> Include suspect conversions (very short, or little Urdu)
         </label>
       </div>
@@ -550,7 +550,7 @@ function bulkTextImportPanel() {
       </div>
       <p id="bti-progress" class="hint"></p>
       <div id="bti-summary"></div>
-      <div id="bti-log" style="max-height:260px;overflow:auto;font-size:12px;"></div>
+      <div id="bti-log" style="max-height:260px;overflow:auto;font-size:var(--fs-1);"></div>
     </div>`;
 }
 

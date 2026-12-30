@@ -1,5 +1,5 @@
-import { passwordProblem, authorNames, dateOfBirthFieldsHtml, readDateOfBirth, ageFromDate, sb, State, esc, optionsHtml, isAdmin, withStatus, loadOptions, labelOf, announcementsPopupOn, displayLogin, PHONE_ACCOUNT_FUNCTION, likeSafe, OPTION_LIST_NAMES, OPTION_LIST_LABELS, readPdfPageCountDebug, getDriveAccessToken, canProposePolicyChange, confirmPopup, promptPopup } from './core.js?v=20261230195046';
-import { openPolicyProposalModal, ownersFor } from './policy.js?v=20261230195046';
+import { passwordProblem, authorNames, dateOfBirthFieldsHtml, readDateOfBirth, ageFromDate, sb, State, esc, optionsHtml, isAdmin, withStatus, loadOptions, labelOf, announcementsPopupOn, displayLogin, PHONE_ACCOUNT_FUNCTION, likeSafe, OPTION_LIST_NAMES, OPTION_LIST_LABELS, readPdfPageCountDebug, getDriveAccessToken, canProposePolicyChange, confirmPopup, promptPopup } from './core.js?v=20261230201456';
+import { openPolicyProposalModal, ownersFor } from './policy.js?v=20261230201456';
 
 // ---------- Users ----------
 
@@ -67,7 +67,7 @@ export async function renderUsersView(main) {
           <td style="white-space:normal;">${esc(deptLabel) || '<span class="hint">—</span>'}</td>
           <td>${STANDING_BADGE[r.standing] ?? esc(r.standing)}</td>
           <td style="white-space:normal;min-width:220px;">${r.role !== 'operator' ? '<span class="hint">Operators only</span>' : (qualList.map(([code, label]) => `
-            <label style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-weight:normal;text-transform:none;font-size:12.5px;">
+            <label style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-weight:normal;text-transform:none;font-size:var(--fs-1);">
               <input type="checkbox" class="qual-check" data-uid="${esc(r.user_id)}" data-code="${esc(code)}" ${uidQuals.has(code) ? 'checked' : ''}> ${esc(label)}
             </label>`).join('') || '<span class="hint">None defined yet</span>')}</td>
           <td>${r.role === 'operator' ? esc(r.credits ?? 0) : '—'}</td>
@@ -221,7 +221,7 @@ export async function renderOptionsView(main) {
           <button class="btn secondary" id="backfill-stop-btn" style="display:none;">Stop</button>
         </div>
         <p id="backfill-progress" class="hint"></p>
-        <div id="backfill-log" style="max-height:200px;overflow:auto;font-size:12px;"></div>
+        <div id="backfill-log" style="max-height:200px;overflow:auto;font-size:var(--fs-1);"></div>
       </div>
     </div>`;
   document.getElementById('opt-list-select').addEventListener('change', e => { State.optionsSelectedList = e.target.value; renderOptionsEditor(); });

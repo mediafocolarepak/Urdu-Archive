@@ -4,16 +4,17 @@
 // The list of departments is driven by option_lists ('department') and department_members: departments can be added, renamed
 // or retired from Options without touching this file.
 
+import { ico } from './icons.js?v=20261230201456';
 import { authorNames,
   sb, State, esc, today, withStatus, isAdmin, isDeptLead, labelOf,
   nameMapForIds, DEPARTMENT_MEDIA_BUCKET, ONBOARDING_MEDIA_BUCKET, fetchActiveTranslationPrompt, canManageReserved, canReviewApplications, canReviewTeamApplications,
   helpLinkHtml, confirmPopup, promptPopup, popupShell, showLoadFailed, errorText
-} from './core.js?v=20261230195046';
-import { renderRules, loadRuleItems } from './policy.js?v=20261230195046';
-import { renderPeopleTool, renderDecisionsTool, loadPeopleItems } from './people.js?v=20261230195046';
-import { renderCredits, renderRuns, renderUnusual, renderTokens, renderThanks, renderCertificates, loadRewardItems } from './reward.js?v=20261230195046';
-import { renderApplicationsView, loadApplicationItems } from './collaboration.js?v=20261230195046';
-import { deptLabel, plural, st, itemHtml, wireItems, tableHtml, namesByIds, nameOnly, personSearch, agoText, dayText } from './deptui.js?v=20261230195046';
+} from './core.js?v=20261230201456';
+import { renderRules, loadRuleItems } from './policy.js?v=20261230201456';
+import { renderPeopleTool, renderDecisionsTool, loadPeopleItems } from './people.js?v=20261230201456';
+import { renderCredits, renderRuns, renderUnusual, renderTokens, renderThanks, renderCertificates, loadRewardItems } from './reward.js?v=20261230201456';
+import { renderApplicationsView, loadApplicationItems } from './collaboration.js?v=20261230201456';
+import { deptLabel, plural, st, itemHtml, wireItems, tableHtml, namesByIds, nameOnly, personSearch, agoText, dayText } from './deptui.js?v=20261230201456';
 
 // Each department's page opens its own guide from the "?" beside the title.
 const DEPT_GUIDES = { HR: 'dept-hr', COORD: 'dept-coordination', FORM: 'dept-formation', RF: 'dept-reward', COMM: 'dept-communication', ARCHIVE: 'dept-archive' };
@@ -370,7 +371,7 @@ async function renderDeptChannel(box, code) {
     const btns = [early ? ['edit', 'Correct'] : 0, early ? ['delete', 'Delete'] : 0, canPin ? ['pin', r.pinned ? 'Unpin' : 'Pin'] : 0].filter(Boolean);
     return `
       <div class="chat-bubble ${mine ? 'from-me' : 'from-other'} ${r.pinned ? 'pinned' : ''}" data-msg-id="${r.id}">
-        <div class="chat-meta">${mine ? 'You' : esc(name(r.user_id))} &middot; ${deptChatDateTime(r.created_at)}${r.edited_at ? ' &middot; corrected' : ''}${r.pinned ? ' &middot; &#128204; pinned' : ''}</div>
+        <div class="chat-meta">${mine ? 'You' : esc(name(r.user_id))} &middot; ${deptChatDateTime(r.created_at)}${r.edited_at ? ' &middot; corrected' : ''}${r.pinned ? ' &middot; ' + ico('pin') + ' pinned' : ''}</div>
         <div class="dept-msg-body" dir="auto" style="white-space:pre-wrap;">${esc(r.body)}</div>
         ${img}
         ${btns.length ? `<div class="dep-msg-btns">${btns.map(([k, l]) => `<button type="button" data-act="${k}">${l}</button>`).join('')}</div>` : ''}
@@ -381,12 +382,12 @@ async function renderDeptChannel(box, code) {
   box.innerHTML = `
     <div class="panel dep-chat">
       <h3 style="margin-top:0;">Chat <span class="hint">only for ${esc(deptLabel(code))}</span></h3>
-      ${pinned.map(r => `<div class="dep-pinned"><span aria-hidden="true">&#128204;</span> <span dir="auto">${esc(r.body)}</span> <span class="hint">${esc(name(r.user_id))}</span></div>`).join('')}
+      ${pinned.map(r => `<div class="dep-pinned"><span aria-hidden="true">${ico('pin')}</span> <span dir="auto">${esc(r.body)}</span> <span class="hint">${esc(name(r.user_id))}</span></div>`).join('')}
       <div class="chat-thread" id="dept-chat-thread" tabindex="0" aria-label="Messages">${rows.map(bubble).join('') || '<div class="empty-msg">No messages yet.</div>'}</div>
       <label class="sr-only" for="dept-msg-text">Write a message</label>
       <textarea id="dept-msg-text" dir="auto" rows="2" placeholder="Write a message"></textarea>
       <div class="dep-send">
-        <label class="btn secondary" tabindex="-1">&#128247; Picture<input id="dept-msg-image" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+        <label class="btn secondary" tabindex="-1">${ico('camera')} Picture<input id="dept-msg-image" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
         <span class="hint" id="dept-msg-file"></span>
         <button type="button" class="btn" id="dept-msg-send">Send</button>
       </div>
@@ -476,8 +477,8 @@ async function renderTaskFlow(box) {
     ['overdue', 'Late', rows.filter(isLate)], ['neardue', 'Due soon', rows.filter(soon)],
   ];
   const [key, , list] = LISTS.find(([k]) => k === State.myDeptCoordTab) || LISTS[0];
-  const due = r => (!r.due_date ? '' : r.status !== 'claimed' ? esc(dayText(r.due_date)) : isLate(r) ? `${esc(dayText(r.due_date))} ${st('red', '&#9888;', `${plural(-days(r.due_date), 'day', 'days')} late`)}`
-    : `${esc(dayText(r.due_date))} ${soon(r) ? st('amber', '&#9200;', days(r.due_date) ? `in ${plural(days(r.due_date), 'day', 'days')}` : 'today') : ''}`);
+  const due = r => (!r.due_date ? '' : r.status !== 'claimed' ? esc(dayText(r.due_date)) : isLate(r) ? `${esc(dayText(r.due_date))} ${st('red', ico('warning'), `${plural(-days(r.due_date), 'day', 'days')} late`)}`
+    : `${esc(dayText(r.due_date))} ${soon(r) ? st('amber', ico('clock'), days(r.due_date) ? `in ${plural(days(r.due_date), 'day', 'days')}` : 'today') : ''}`);
   const title = r => `<span dir="auto">${esc(r.title)}</span>`, kind = r => esc(labelOf(kinds, r.category) || r.category);
   box.innerHTML = `
     <div class="panel">
@@ -578,7 +579,7 @@ async function renderTranslationPromptEditor(box) {
       <p class="hint">Saving adds a new version; older ones are kept and the newest is the one in force. Keep it in step with the style guide: when the manual changes a canonical term, change it here and say in one line what changed.</p>
       ${active ? '' : '<p class="hint" style="color:var(--danger, #b3261e);">No prompt in the database yet: paste one below and save it as the first version.</p>'}
       <div class="field"><label>Version</label><input id="tp-version" value="${esc(active ? active.version : '')}" placeholder="e.g. prompt-core v3 (2026-11-02, manual v3.5)"></div>
-      <div class="field"><label>Prompt</label><textarea id="tp-body" rows="18" style="width:100%;font-size:12.5px;">${esc(active ? active.body : '')}</textarea></div>
+      <div class="field"><label>Prompt</label><textarea id="tp-body" rows="18" style="width:100%;font-size:var(--fs-1);">${esc(active ? active.body : '')}</textarea></div>
       <div class="field"><label>What changed <span class="hint">(one line)</span></label><input id="tp-note"></div>
       <div class="hint" id="tp-error"></div>
       <div class="btn-row"><button class="btn" id="tp-save">Save as a new version</button></div>
@@ -758,7 +759,7 @@ function openOnboardingCardPopup({ card = null, onSaved } = {}) {
       </div>
       <div class="field-grid">
         <div class="field"><label>Order <span class="hint">(lower shows first)</span></label><input id="oc-sort" type="number" value="${card ? card.sort_order : 0}"></div>
-        <div class="field"><label style="text-transform:none;font-size:13px;"><input id="oc-published" type="checkbox" style="width:auto;" ${!card || card.published ? 'checked' : ''}> Published (visible to Users)</label></div>
+        <div class="field"><label style="text-transform:none;font-size:var(--fs-1);"><input id="oc-published" type="checkbox" style="width:auto;" ${!card || card.published ? 'checked' : ''}> Published (visible to Users)</label></div>
       </div>
       <div class="hint" id="oc-error"></div>
       <div class="btn-row" style="justify-content:flex-end;">
@@ -838,7 +839,7 @@ export async function renderDepartmentsOverviewView(main) {
           <h3 style="margin:0;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${meta.color};margin-right:6px;"></span>${esc(label)}</h3>
           <span class="hint">${esc(meta.label)}</span>
         </div>
-        ${status.note ? `<p style="margin:6px 0 0;font-size:13px;">${esc(status.note)}</p>` : '<p class="hint" style="margin:6px 0 0;">No status set yet.</p>'}
+        ${status.note ? `<p style="margin:6px 0 0;font-size:var(--fs-1);">${esc(status.note)}</p>` : '<p class="hint" style="margin:6px 0 0;">No status set yet.</p>'}
         <p class="hint" style="margin:6px 0 0;">${openPriorityCount[code] || 0} open ${openPriorityCount[code] === 1 ? 'priority' : 'priorities'}${status.updated_at ? ` &middot; updated ${esc((status.updated_at || '').slice(0, 10))}` : ''}</p>
         ${suggestion ? `<p class="hint" style="margin:4px 0 0;">Data suggests: ${esc(STATUS_META[suggestion.suggested]?.label || suggestion.suggested)}</p>` : ''}
       </div>`;
@@ -905,7 +906,7 @@ async function renderUsersStatsPanel(box) {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString();
   const newLast30 = roleRows.filter(r => (r.created_at || '') >= thirtyDaysAgo).length;
 
-  const tile = (label, value) => `<div class="field"><label>${esc(label)}</label><div style="font-size:20px;font-weight:600;">${esc(value)}</div></div>`;
+  const tile = (label, value) => `<div class="field"><label>${esc(label)}</label><div style="font-size:var(--fs-5);font-weight:600;">${esc(value)}</div></div>`;
   const ROLE_LABELS = { user: 'Users', operator: 'Operators', coordinator: 'Coordinators', admin: 'Admins' };
   const GENDER_LABELS = { M: 'Male', F: 'Female', not_set: 'Not set' };
   const ageBracketOptions = State.optionListsByName.age_bracket || [];

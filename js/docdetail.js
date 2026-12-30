@@ -2,6 +2,7 @@
 // <div id="doc-detail"> to render into). Only this module and core.js know about the
 // `documents` table's full field set.
 
+import { ico } from './icons.js?v=20261230201456';
 import { quiet,
   sb, State, esc, today, labelOf, optionsHtml, canWrite, canCatalogue, asArchiveFile, canDelete, isCoordinator, isAdmin, docTitlesHtml, URDU_SCRIPT, docDateLabel, titleTrio,
   computeFileName, uniqueFileName, withStatus, BUCKET, downloadFromGDrive,
@@ -10,9 +11,9 @@ import { quiet,
   openFormationPostPopup, canReviewApplications, openTranslatePopup, nextDocumentId, logEntriesHtml,
   ACCESS_LEVELS, canManageReserved, HIDDEN_DOC_STATUSES, isMediaLinkOk, audioFileUrl, DRIVE_AUDIO_PREFIX, mountAudioPlayer, eraseMyAudioFiles,
   textDir, readerChoices, confirmPopup, promptPopup
-} from './core.js?v=20261230195046';
-import { openBookPopup, fillDocBooks } from './books.js?v=20261230195046';
-import { recordText } from './readings.js?v=20261230195046';
+} from './core.js?v=20261230201456';
+import { openBookPopup, fillDocBooks } from './books.js?v=20261230201456';
+import { recordText } from './readings.js?v=20261230201456';
 
 function favLabel(docId) { return State.myFavorites.has(docId) ? '★ Saved ✓' : '☆ Save'; }
 
@@ -52,9 +53,9 @@ function renderDocTextBox(text, language) {
     <div class="field doc-wide-only">
       <div class="btn-row" style="justify-content:space-between;align-items:center;">
         <label style="margin:0;">Text <span class="hint">(${chars.toLocaleString()} characters)</span></label>
-        <span style="cursor:pointer;text-decoration:underline;font-size:12.5px;" id="doc-text-toggle">Show</span>
+        <span style="cursor:pointer;text-decoration:underline;font-size:var(--fs-1);" id="doc-text-toggle">Show</span>
       </div>
-      <div id="doc-text-body" dir="${textDir(text.body, language)}" style="display:none;white-space:pre-wrap;font-size:14px;line-height:1.8;margin-top:6px;max-height:60vh;overflow-y:auto;">${esc(text.body)}</div>
+      <div id="doc-text-body" dir="${textDir(text.body, language)}" style="display:none;white-space:pre-wrap;font-size:var(--fs-1);line-height:1.8;margin-top:6px;max-height:60vh;overflow-y:auto;">${esc(text.body)}</div>
     </div>`;
 }
 
@@ -101,7 +102,7 @@ function openOriginalTextPopup(doc, originalText) {
     <div class="panel overlay-panel">
       <h2 style="margin-top:0;">Original text (Italian)</h2>
       ${!originalText.reviewed ? '<div class="hint" style="color:var(--danger, #b3261e);">Imported text, not yet checked against the source.</div>' : ''}
-      <textarea id="doc-original-text-popup-body" readonly style="width:100%;min-height:50vh;font-size:14px;line-height:1.8;">${esc(originalText.body)}</textarea>
+      <textarea id="doc-original-text-popup-body" readonly style="width:100%;min-height:50vh;font-size:var(--fs-1);line-height:1.8;">${esc(originalText.body)}</textarea>
       <div class="btn-row" style="justify-content:flex-end;margin-top:8px;">
         <button class="btn secondary" id="doc-original-text-popup-copy">Copy</button>
         <button class="btn" id="doc-original-text-popup-close">Close</button>
@@ -146,7 +147,7 @@ async function recordingState(documentId) {
     return data && RECORD_STATES.includes(data.state) ? data : null;
   } catch { return null; }
 }
-const recordLabel = s => (s.state === 'rerecord' ? '&#127908; Record again' : '&#127908; Record reading');
+const recordLabel = s => (s.state === 'rerecord' ? ico('mic') + ' Record again' : ico('mic') + ' Record reading');
 async function fillRecordSlot(slot, documentId) {
   const s = await recordingState(documentId);
   if (!s || !slot.isConnected) return;
@@ -169,7 +170,7 @@ export function openReadingView(doc, text, extra = {}) {
       <button class="btn secondary" id="rv-bigger" aria-label="Bigger text">A+</button>
       <button class="btn secondary" id="rv-mode"></button>
       ${versions.length > 1 ? versions.map((v, i) => `<button class="btn${i ? ' secondary' : ''}" data-rv-version="${i}">${esc(v.label)}</button>`).join('') : ''}
-      ${extra.audio ? '<button class="btn secondary" id="rv-listen">&#128266; Listen</button>' : ''}
+      ${extra.audio ? '<button class="btn secondary" id="rv-listen">' + ico('sound') + ' Listen</button>' : ''}
       <span id="rv-record-slot" style="display:contents;"></span>
       <button class="btn" id="rv-close">Close</button>
     </div>
@@ -293,7 +294,7 @@ function openDocTextPopup(doc, text) {
   backdrop.innerHTML = `
     <div class="panel overlay-panel">
       <h2 style="margin-top:0;">Text</h2>
-      <textarea id="doc-text-popup-body" readonly dir="${textDir(text.body, doc.language)}" style="width:100%;min-height:50vh;font-size:14px;line-height:1.8;">${esc(text.body)}</textarea>
+      <textarea id="doc-text-popup-body" readonly dir="${textDir(text.body, doc.language)}" style="width:100%;min-height:50vh;font-size:var(--fs-1);line-height:1.8;">${esc(text.body)}</textarea>
       <div class="btn-row" style="justify-content:flex-end;margin-top:8px;">
         <button class="btn secondary" id="doc-text-popup-copy">Copy</button>
         <button class="btn secondary" id="doc-text-popup-report">${State.currentRole === 'user' || quiet() ? 'Something to say about this text?' : 'Report a problem'}</button>
@@ -362,16 +363,16 @@ function readerChoicesHtml(choices, media) {
     <div class="reader-choice">
       <div class="reader-choice-lang">${langName(c.language)}</div>
       <div class="reader-choice-btns">
-        ${c.text ? `<button class="btn reader-btn" data-read="${esc(c.text.document_id)}">&#128214; Read</button><span class="rec-slot" data-rec="${esc(c.text.document_id)}" style="display:contents;"></span>` : ''}
-        ${c.audios.map(m => `<button class="btn reader-btn doc-listen" data-i="${media.indexOf(m)}">&#128266; Listen${m.duration ? ` <span class="reader-btn-note">${esc(m.duration)}</span>` : ''}</button>`).join('')}
-        ${c.videos.map(m => `<a class="btn reader-btn" href="${esc(m.external_url)}" target="_blank" rel="noopener noreferrer">&#9654; Watch</a>`).join('')}
-        ${c.pdf ? `<button class="btn secondary reader-btn" data-pdf="${esc(c.pdf.document_id)}">&#128196; Open PDF</button>` : ''}
+        ${c.text ? `<button class="btn reader-btn" data-read="${esc(c.text.document_id)}">${ico('book')} Read</button><span class="rec-slot" data-rec="${esc(c.text.document_id)}" style="display:contents;"></span>` : ''}
+        ${c.audios.map(m => `<button class="btn reader-btn doc-listen" data-i="${media.indexOf(m)}">${ico('sound')} Listen${m.duration ? ` <span class="reader-btn-note">${esc(m.duration)}</span>` : ''}</button>`).join('')}
+        ${c.videos.map(m => `<a class="btn reader-btn" href="${esc(m.external_url)}" target="_blank" rel="noopener noreferrer">${ico('play')} Watch</a>`).join('')}
+        ${c.pdf ? `<button class="btn secondary reader-btn" data-pdf="${esc(c.pdf.document_id)}">${ico('file')} Open PDF</button>` : ''}
       </div>
     </div>`).join('');
   return `
     <div class="reader-choices">
       <div class="reader-choices-title">Read, listen or watch</div>
-      ${rows || '<div class="hint" style="font-size:14px;">There is nothing to read or listen to yet.</div>'}
+      ${rows || '<div class="hint" style="font-size:var(--fs-1);">There is nothing to read or listen to yet.</div>'}
       <div id="doc-media-player"></div>
     </div>`;
 }
@@ -421,23 +422,23 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
     </div></div>` : ''}
     ${reader ? `<div class="btn-row doc-group">
       <button class="btn secondary" id="doc-report-problem">Something to say about this text?</button>
-      <button class="btn secondary" id="doc-copy-link">&#128279; Copy the link</button>
+      <button class="btn secondary" id="doc-copy-link">${ico('link')} Copy the link</button>
     </div>` : `<details class="doc-group doc-more"><summary>More</summary><div class="btn-row" style="margin:0;">
       <button class="btn secondary" id="doc-report-problem">Report a problem</button>
       ${State.myBoards.size > 0 && atWork && isDocPostable(doc) ? '<button class="btn secondary" id="doc-add-board">+ Board</button>' : ''}
       ${(State.isFormatore || canReviewApplications()) && atWork && isDocPostable(doc) ? '<button class="btn secondary" id="doc-add-path">+ Path</button>' : ''}
       ${isAdmin() && atWork && !HIDDEN_DOC_STATUSES.includes(doc.workflow_status) ? '<button class="btn secondary" id="doc-add-book">+ Book</button>' : ''}
-      <button class="btn secondary" id="doc-copy-link">&#128279; Copy the link</button>
+      <button class="btn secondary" id="doc-copy-link">${ico('link')} Copy the link</button>
     </div></details>`}
     ${canEdit ? `
-    <div class="field doc-wide-only" style="font-size:13px;line-height:1.7;">${renderDocSummary(doc)}</div>
+    <div class="field doc-wide-only" style="font-size:var(--fs-1);line-height:1.7;">${renderDocSummary(doc)}</div>
     <div class="field doc-wide-only">
       <label>Recipient(s)</label>
-      <div style="font-size:13px;padding:4px 0;">${(doc.recipient || []).map(c => esc(labelOf(State.recipients, c))).join(', ') || '—'}</div>
+      <div style="font-size:var(--fs-1);padding:4px 0;">${(doc.recipient || []).map(c => esc(labelOf(State.recipients, c))).join(', ') || '—'}</div>
     </div>
     <div class="field doc-wide-only">
       <label>Collections</label>
-      <div style="font-size:13px;padding:4px 0;">${renderCollectionsSummary(docCollections)}</div>
+      <div style="font-size:var(--fs-1);padding:4px 0;">${renderCollectionsSummary(docCollections)}</div>
     </div>
     ${renderDocTextBox(text, doc.language)}
     ${renderWorkSiblingsHtml(workSiblings, doc.document_id, false)}
@@ -468,7 +469,7 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
     const m = media[parseInt(btn.dataset.i, 10)];
     box.querySelectorAll('.doc-listen.playing').forEach(b => b.classList.remove('playing'));
     btn.classList.add('playing');
-    mediaPlayer.innerHTML = `<div class="reader-now">&#128266; ${esc(labelOf(State.langs, m.language) || 'Recording')}${m.duration ? ` &middot; ${esc(m.duration)}` : ''}</div><div></div>`;
+    mediaPlayer.innerHTML = `<div class="reader-now">${ico('sound')} ${esc(labelOf(State.langs, m.language) || 'Recording')}${m.duration ? ` &middot; ${esc(m.duration)}` : ''}</div><div></div>`;
     mountAudioPlayer(mediaPlayer.lastElementChild, m, autoplay);
   };
   box.querySelectorAll('.doc-listen').forEach(btn => btn.addEventListener('click', () => listen(btn, true)));
@@ -648,7 +649,7 @@ async function openCreateTaskPopup(doc, onCreated) {
       <div class="field"><label>Base credits <span class="hint">(rate &times; pages)</span></label><input id="ct-base-credits" value="0" disabled></div>
       <div class="field"><label>Extra credits <span class="hint">(optional)</span></label><input id="ct-extra-credits" type="number" value="0"></div>
       <div class="field" id="ct-extra-note-field" style="display:none;grid-column:1/-1;"><label>Why the extra credits?</label><select id="ct-extra-note">${optionsHtml(State.optionListsByName.extra_credit_reason || [], '', true)}</select></div>
-      <div class="field" style="grid-column:1/-1;"><label>Total credits</label><div id="ct-total-credits" style="font-size:14px;font-weight:600;">0</div></div>
+      <div class="field" style="grid-column:1/-1;"><label>Total credits</label><div id="ct-total-credits" style="font-size:var(--fs-1);font-weight:600;">0</div></div>
       <div class="field"><label>Assign directly to <span class="hint">(optional)</span></label><select id="ct-assignee"></select></div>
       <div class="field" id="ct-due-field" style="display:none;"><label>Due date</label><input id="ct-due" type="date"></div>
     </div>
@@ -997,13 +998,13 @@ async function renderFullEditForm(box, id, doc, siblings, docCollections, ctx) {
   const isVideo = doc.media_type === 'VID';
 
   box.innerHTML = `
-    <h3>Document #${esc(doc.document_id)}${doc.pending_deletion ? ' <span class="count-badge" style="background:var(--danger);color:#fff;">pending deletion</span>' : ''}</h3>
+    <h3>Document #${esc(doc.document_id)}${doc.pending_deletion ? ' <span class="count-badge" style="background:var(--danger);color:var(--danger-ink);">pending deletion</span>' : ''}</h3>
     ${renderAllVersionsBar(doc, siblings)}
     <div class="field-grid wide">
       ${textField('Title in Urdu', 'ur_title', doc.ur_title, 'text', 'auto')}
       ${textField('Title in English', 'title', doc.en_title || doc.title)}
       ${textField('Title in Italian', 'it_title', doc.it_title)}
-      ${doc.it_title_translated ? '<div class="field"><label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:12.5px;"><input type="checkbox" id="f-it-translated" checked> Italian title translated from English, not checked. Untick it once checked.</label></div>' : ''}
+      ${doc.it_title_translated ? '<div class="field"><label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);"><input type="checkbox" id="f-it-translated" checked> Italian title translated from English, not checked. Untick it once checked.</label></div>' : ''}
       ${textField('Original title', 'original_title', doc.original_title, 'text', 'auto')}
       ${textField('Place', 'place', doc.place)}
       ${textField('Reference date', 'ref_date', doc.ref_date, 'date')}
@@ -1044,7 +1045,7 @@ async function renderFullEditForm(box, id, doc, siblings, docCollections, ctx) {
       <div class="btn-row" style="margin:0;flex-direction:column;align-items:flex-start;gap:4px;">
         ${State.collections.map(([c, l]) => {
           const existing = docCollections.find(dc => dc.collection_code === c);
-          return `<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:normal;text-transform:none;">
+          return `<label style="display:flex;align-items:center;gap:6px;font-size:var(--fs-1);font-weight:normal;text-transform:none;">
             <input type="checkbox" class="f-doc-collection" value="${c}" ${existing ? 'checked' : ''} ${readOnly ? 'disabled' : ''}>
             <span style="min-width:180px;">${esc(l)}</span>
             <input class="f-doc-collection-page" data-code="${c}" type="number" placeholder="page" value="${esc(existing?.page_number)}" style="width:80px;" ${readOnly ? 'disabled' : ''}>
@@ -1065,7 +1066,7 @@ async function renderFullEditForm(box, id, doc, siblings, docCollections, ctx) {
       <button class="btn secondary" id="doc-download-gdrive" style="margin-top:8px;">Download Document (legacy archive)</button>
     </div>
     ${canWrite() ? `<div class="field">
-      <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:12.5px;">
+      <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
         <input type="checkbox" id="f-pending-deletion" ${doc.pending_deletion ? 'checked' : ''}> Mark this document for deletion
       </label>
       <input data-f="pending_deletion_note" placeholder="Reason (optional)" value="${esc(doc.pending_deletion_note)}" style="margin-top:6px;">

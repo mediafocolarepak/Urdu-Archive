@@ -10,9 +10,10 @@
 // (formation_enrollees) e' visibile solo al proprietario o a Coordinator/Admin, stesso schema
 // del "Who?" delle bacheche (72_board_post_reads.sql).
 
-import { titleTrioHtml, sb, State, esc, withStatus, canReviewApplications, quiet, isDeptLead, isAdmin, optionsHtml, labelOf, today, nameMapForIds, confirmPopup } from './core.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { titleTrioHtml, sb, State, esc, withStatus, canReviewApplications, quiet, isDeptLead, isAdmin, optionsHtml, labelOf, today, nameMapForIds, confirmPopup } from './core.js?v=20261230201456';
 // The reader (a path read like a book) shows the same document card as the Library, as dashboard.js and matchreview.js do.
-import { renderDocDetail } from './docdetail.js?v=20261230195046';
+import { renderDocDetail } from './docdetail.js?v=20261230201456';
 
 // Thumbnails (migration 93, owner's request to make the catalog "look like Coursera") - a public
 // bucket, same shape as board post images (BOARD_MEDIA_BUCKET in core.js), but not shared outside
@@ -170,7 +171,7 @@ const CARD_GRADIENTS = [
 ];
 function cardCoverHtml(p) {
   const url = thumbnailUrl(p.thumbnail_path);
-  if (url) return `<div style="width:100%;aspect-ratio:16/9;border-radius:8px 8px 0 0;overflow:hidden;background:#eee;"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>`;
+  if (url) return `<div style="width:100%;aspect-ratio:16/9;border-radius:8px 8px 0 0;overflow:hidden;background:var(--accent-soft);"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>`;
   const gradient = CARD_GRADIENTS[p.id % CARD_GRADIENTS.length];
   const initial = (p.title || '?').trim().charAt(0).toUpperCase();
   return `<div style="width:100%;aspect-ratio:16/9;border-radius:8px 8px 0 0;background:${gradient};display:flex;align-items:center;justify-content:center;">
@@ -223,7 +224,7 @@ function openPathPopup({ path = null, onSaved } = {}) {
         ${path && path.thumbnail_path ? `<div style="margin-bottom:6px;"><img src="${esc(thumbnailUrl(path.thumbnail_path))}" alt="" style="max-width:220px;border-radius:6px;display:block;"></div>` : ''}
         <div class="btn-row" style="margin-bottom:6px;"><button type="button" class="btn secondary" id="fpp-gen-prompt">Generate image prompt</button></div>
         <div id="fpp-prompt-box" style="display:none;margin-bottom:8px;">
-          <textarea id="fpp-prompt-text" dir="auto" rows="5" readonly style="font-size:12px;"></textarea>
+          <textarea id="fpp-prompt-text" dir="auto" rows="5" readonly style="font-size:var(--fs-1);"></textarea>
           <div class="btn-row" style="margin-top:4px;"><button type="button" class="btn secondary" id="fpp-copy-prompt" style="padding:4px 10px;">Copy</button>
             <span class="hint">Paste this into an AI image tool (Midjourney, ChatGPT/DALL-E, Copilot...), then upload the image it gives you below.</span></div>
         </div>
@@ -464,8 +465,8 @@ async function renderPathDetail(main, pathId) {
         ${path.enrollment_deadline ? ` &middot; Enroll by ${esc(path.enrollment_deadline)}` : ''}
       </div>
       ${bookItems.length ? `<div class="fp-main-action">
-        <button class="btn big-btn" id="fp-start-reading">&#128214; ${bookmarkItem ? 'Continue reading' : 'Start reading'}</button>
-        ${bookmarkItem ? `<div class="fp-bookmark-note" dir="auto">&#128278; Your bookmark: ${esc(bookmarkItem.post.title)} &middot; Chapter ${esc(bookmarkItem.chapterLabel)}</div>` : ''}
+        <button class="btn big-btn" id="fp-start-reading">${ico('book')} ${bookmarkItem ? 'Continue reading' : 'Start reading'}</button>
+        ${bookmarkItem ? `<div class="fp-bookmark-note" dir="auto">${ico('bookmark')} Your bookmark: ${esc(bookmarkItem.post.title)} &middot; Chapter ${esc(bookmarkItem.chapterLabel)}</div>` : ''}
       </div>` : ''}
       ${path.status === 'published' ? `
       <div class="hint" style="margin-top:10px;">
@@ -487,7 +488,7 @@ async function renderPathDetail(main, pathId) {
       ${(canEdit && (editorRows.length || canManageCoAuthors)) ? renderCoAuthorsSectionHtml(editorRows, editorProfileByUid, canManageCoAuthors, formMemberOptions) : ''}
       ${chatSectionHtml('students', 'Discussion', canSeeStudentsChat)}
       ${chatSectionHtml('formatori', 'Formatori notes (visible only to formatori)', canSeeFormatoriChat)}
-      ${myCertificate ? `<div class="hint" style="margin-top:10px;">&#127891; Certificate earned on ${esc((myCertificate.issued_at || '').slice(0, 10))} &middot; code ${esc(myCertificate.certificate_code)}</div>` : ''}
+      ${myCertificate ? `<div class="hint" style="margin-top:10px;">${ico('certificate')} Certificate earned on ${esc((myCertificate.issued_at || '').slice(0, 10))} &middot; code ${esc(myCertificate.certificate_code)}</div>` : ''}
       ${(canManageQuiz || canTakeQuiz) ? `<div style="margin-top:10px;">
         <div class="hint" style="margin-bottom:4px;">Final exam</div>
         ${quizBlockHtml('final', null, finalQuiz, quizCtx)}
@@ -602,7 +603,7 @@ function openReader(index) {
           <button type="button" class="btn secondary" id="fp-reader-toc-btn" aria-label="Contents">&#9776;<span class="fp-btn-label"> Contents</span></button>
         </div>
         <div class="fp-reader-toc" id="fp-reader-toc" hidden></div>
-        <div class="fp-bookmark-ribbon" id="fp-bookmark-ribbon" hidden>&#128278; Your bookmark is on this page</div>
+        <div class="fp-bookmark-ribbon" id="fp-bookmark-ribbon" hidden>${ico('bookmark')} Your bookmark is on this page</div>
         <div class="fp-reader-body" id="fp-reader-body"></div>
         <div class="fp-reader-nav">
           <button type="button" class="btn secondary" id="fp-reader-prev">&lsaquo; Previous</button>
@@ -655,7 +656,7 @@ function updateBookmarkButton() {
   // The two states look nothing alike (Owner's request, 2026-11-23): an empty outline "Bookmark", or a filled gold
   // "Bookmarked ✓" with a ribbon on the page itself.
   const here = reader.bookmarkPostId === reader.items[reader.index].post.id;
-  btn.innerHTML = here ? '&#128278; Bookmarked &#10004;' : '&#9734; Bookmark';
+  btn.innerHTML = here ? ico('bookmark') + ' Bookmarked ' + ico('check') : '&#9734; Bookmark';
   btn.setAttribute('aria-pressed', String(here));
   btn.classList.toggle('fp-bookmark-on', here);
   btn.title = here ? 'Remove the bookmark' : 'Keep my place here';
@@ -689,7 +690,7 @@ function readerTocHtml() {
       lastChapter = it.chapter.id;
       html += `<div class="fp-toc-chapter" dir="auto">${esc(it.chapterLabel)} &middot; ${esc(it.chapter.title)}</div>`;
     }
-    const mark = it.post.id === reader.bookmarkPostId ? ' <span class="fp-toc-bookmark">&#128278; your bookmark</span>' : '';
+    const mark = it.post.id === reader.bookmarkPostId ? ' <span class="fp-toc-bookmark">' + ico('bookmark') + ' your bookmark</span>' : '';
     html += `<button type="button" class="fp-toc-post${it === current ? ' current' : ''}" data-reader-go="${i}" dir="auto">${esc(it.post.title)}${mark}</button>`;
   });
   return html;
@@ -1163,7 +1164,7 @@ async function renderQuizTakePanel(main, pathId, quiz) {
     <div style="margin-bottom:10px;">
       <div dir="auto"><strong>${i + 1}.</strong> ${esc(q.question_text)}</div>
       ${q.options.map((o, idx) => `
-        <label style="display:block;text-transform:none;font-size:13px;padding:2px 0;">
+        <label style="display:block;text-transform:none;font-size:var(--fs-1);padding:2px 0;">
           <input type="radio" name="fq-answer-${q.question_id}" value="${idx}" style="width:auto;"> ${esc(o)}
         </label>`).join('')}
     </div>`).join('')
@@ -1247,7 +1248,7 @@ function renderPostRow(p, canEdit, doc, text) {
       ${titleTrioHtml(doc, { small: true })}
       ${text ? `<div class="board-doc-preview" dir="auto">${esc(textPreview(text.body))}</div>` : ''}
     </div>` : ''}
-    <button class="btn secondary" data-read-post="${p.id}" style="margin-top:4px;">&#128214; Open</button>
+    <button class="btn secondary" data-read-post="${p.id}" style="margin-top:4px;">${ico('book')} Open</button>
   </div>`;
 }
 
