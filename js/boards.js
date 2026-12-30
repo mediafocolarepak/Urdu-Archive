@@ -7,13 +7,13 @@
 // see who, via a security definer function (board_post_readers) that checks the permission
 // itself, the same pattern as is_board_editor()/document_is_postable() in 71_boards.sql.
 
-import { ico } from './icons.js?v=20261230213100';
+import { ico } from './icons.js?v=20261230221119';
 import { titleTrioHtml,
   quiet, sb, State, esc, withStatus, canReviewApplications, nameMapForIds,
   openBoardPostPopup, likeSafe, DEFAULT_BOARD_FOR_MEMBERSHIP, BOARD_MEDIA_BUCKET, ackBoardPolicy,
   canWrite, isMediaLinkOk,
   helpLinkHtml, promptPopup
-} from './core.js?v=20261230213100';
+} from './core.js?v=20261230221119';
 
 // Shown once, before a person's first post (84_boards_moderation.sql) - keep this in sync with
 // the Help guide "boards" (116_help_redesign.sql), which says the same thing in its own section.

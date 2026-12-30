@@ -1,7 +1,10 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.33 (2026-12-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.34 (2026-12-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.34:** the page to read (§5.20, Owner's decision, no migration): the large text of a document, the books and the formation paths share one
+page, with the commands in a bar at the bottom; on a phone the shelves of the books show two covers in a row.
 
 **What changed in v1.33:** the screens of the readers (§5.20, Owner's decision, no migration): on Home the Word of Life comes first, with Read and
 Listen, and on a phone the sections are in two columns; the cards of the Library say what can be read, heard or watched; "Found a mistake? Tell us" opens
@@ -1100,6 +1103,9 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
   after the first ten texts, and each card says whether the text can be read, listened to or watched. On the card of a document Read comes first.
 - **Found a mistake (Owner's decision, 2026-12-30):** "Found a mistake? Tell us", at the end of each page of a book, opens Share with us on "Something
   doesn't work" with the document number already written, for everyone. It goes to Coordinators and Admins.
+- **The page to read (Owner's decision, 2026-12-30):** the large text of a document, the books and the formation paths share one page: the text begins at the
+  top, the commands (Smaller, Larger, Colours, Listen, Record reading; in books and paths Previous, Next and Bookmark) are in one bar at the bottom, and Close
+  or Back is at the top left. The size of the letters is one for all three and is kept on the device. An Urdu text has more room between the lines.
 - **Not yet done:** the Urdu titles, and what happens when a new text arrives without all three. As of 2026-11-06 only 1 of
   1470 Works has a title in Urdu script. Urdu titles translated by machine are drafts until someone has reviewed them, kept out of `ur_title`.
 
