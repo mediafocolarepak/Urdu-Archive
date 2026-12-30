@@ -3,9 +3,9 @@
 // module is only their screen. Since phase 4 (2026-11-25) each rule is a plain sentence, and people are shown by name. Used by
 // My Department (tab Rules, and "To decide" in Today), by Reward's certificates and by Options (admin.js).
 
-import { ico } from './icons.js?v=p20261230203134';
-import { sb, State, esc, withStatus, canProposePolicyChange, canApprovePolicyChange, popupShell, errorText, labelOf } from './core.js?v=p20261230203134';
-import { deptLabel, namesByIds, itemHtml, wireItems, decideButtons, agoText, dayText, outcomeHtml } from './deptui.js?v=p20261230203134';
+import { ico } from './icons.js?v=p20261230210436';
+import { sb, State, esc, withStatus, canProposePolicyChange, canApprovePolicyChange, popupShell, errorText, labelOf } from './core.js?v=p20261230210436';
+import { deptLabel, namesByIds, itemHtml, wireItems, decideButtons, agoText, dayText, outcomeHtml } from './deptui.js?v=p20261230210436';
 
 // Who may propose a change to each policy_values key (GOVERNANCE.md §2.8). task_category_rates and task_reputation_tiers are
 // Reward's alone.

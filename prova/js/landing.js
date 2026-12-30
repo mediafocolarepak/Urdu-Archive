@@ -5,10 +5,10 @@
 // department (My Department -> Communication); a card that points into the app ("tab:<id>") is shown without a link
 // here, since the app needs signing in.
 
-import { ico } from './icons.js?v=p20261230203134';
-import { sb, esc, ONBOARDING_MEDIA_BUCKET, showSignIn } from './core.js?v=p20261230203134';
-import { openReadingView } from './docdetail.js?v=p20261230203134';
-import { homeTileHtml, wordTileHtml } from './onboarding.js?v=p20261230203134';
+import { ico } from './icons.js?v=p20261230210436';
+import { sb, esc, ONBOARDING_MEDIA_BUCKET, showSignIn } from './core.js?v=p20261230210436';
+import { openReadingView } from './docdetail.js?v=p20261230210436';
+import { homeTileHtml, wordTileHtml } from './onboarding.js?v=p20261230210436';
 
 const SECTIONS = [
   ['about', 'یہ آپ کا گھر ہے', 'This is your home'],

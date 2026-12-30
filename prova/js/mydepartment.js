@@ -4,17 +4,17 @@
 // The list of departments is driven by option_lists ('department') and department_members: departments can be added, renamed
 // or retired from Options without touching this file.
 
-import { ico } from './icons.js?v=p20261230203134';
+import { ico } from './icons.js?v=p20261230210436';
 import { authorNames,
   sb, State, esc, today, withStatus, isAdmin, isDeptLead, labelOf,
   nameMapForIds, DEPARTMENT_MEDIA_BUCKET, ONBOARDING_MEDIA_BUCKET, fetchActiveTranslationPrompt, canManageReserved, canReviewApplications, canReviewTeamApplications,
   helpLinkHtml, confirmPopup, promptPopup, popupShell, showLoadFailed, errorText
-} from './core.js?v=p20261230203134';
-import { renderRules, loadRuleItems } from './policy.js?v=p20261230203134';
-import { renderPeopleTool, renderDecisionsTool, loadPeopleItems } from './people.js?v=p20261230203134';
-import { renderCredits, renderRuns, renderUnusual, renderTokens, renderThanks, renderCertificates, loadRewardItems } from './reward.js?v=p20261230203134';
-import { renderApplicationsView, loadApplicationItems } from './collaboration.js?v=p20261230203134';
-import { deptLabel, plural, st, itemHtml, wireItems, tableHtml, namesByIds, nameOnly, personSearch, agoText, dayText } from './deptui.js?v=p20261230203134';
+} from './core.js?v=p20261230210436';
+import { renderRules, loadRuleItems } from './policy.js?v=p20261230210436';
+import { renderPeopleTool, renderDecisionsTool, loadPeopleItems } from './people.js?v=p20261230210436';
+import { renderCredits, renderRuns, renderUnusual, renderTokens, renderThanks, renderCertificates, loadRewardItems } from './reward.js?v=p20261230210436';
+import { renderApplicationsView, loadApplicationItems } from './collaboration.js?v=p20261230210436';
+import { deptLabel, plural, st, itemHtml, wireItems, tableHtml, namesByIds, nameOnly, personSearch, agoText, dayText } from './deptui.js?v=p20261230210436';
 
 // Each department's page opens its own guide from the "?" beside the title.
 const DEPT_GUIDES = { HR: 'dept-hr', COORD: 'dept-coordination', FORM: 'dept-formation', RF: 'dept-reward', COMM: 'dept-communication', ARCHIVE: 'dept-archive' };
