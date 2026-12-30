@@ -5,9 +5,9 @@
 // reviewed. Deliberately does not import from collaboration.js (project convention: modules
 // only import from core.js), so the skill-chip rendering is duplicated here in small form.
 
-import { ico } from './icons.js?v=20261230201456';
-import { renderMyRecordings } from './readings.js?v=20261230201456';
-import { confirmPopup, passwordProblem, sb, State, esc, withStatus, labelOf, optionsHtml, logEntriesHtml, dateOfBirthFieldsHtml, readDateOfBirth, displayLogin, PHONE_LOGIN_DOMAIN, TEXT_SIZES, COLOUR_CHOICES, displayPrefs, saveDisplayPrefs } from './core.js?v=20261230201456';
+import { ico } from './icons.js?v=20261230213100';
+import { renderMyRecordings } from './readings.js?v=20261230213100';
+import { confirmPopup, passwordProblem, sb, State, esc, withStatus, labelOf, optionsHtml, logEntriesHtml, dateOfBirthFieldsHtml, readDateOfBirth, displayLogin, PHONE_LOGIN_DOMAIN, TEXT_SIZES, COLOUR_CHOICES, displayPrefs, saveDisplayPrefs } from './core.js?v=20261230213100';
 
 const ACADEMIC_LEVELS = [
   ['HIGH_SCHOOL', 'High school'],
