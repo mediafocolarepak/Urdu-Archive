@@ -12,6 +12,7 @@ const PATHS = {
   check: 'M4.500 12.500l5 5 10-11',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.500 2',
   computer: 'M5 5h14v10H5zM2 19h20',
+  contrast: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h7M12 12h9M12 16h7',
   eye: 'M2 12c3-6 17-6 20 0-3 6-17 6-20 0zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   full: 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6',
