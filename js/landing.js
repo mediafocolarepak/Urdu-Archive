@@ -5,10 +5,10 @@
 // department (My Department -> Communication); a card that points into the app ("tab:<id>") is shown without a link
 // here, since the app needs signing in.
 
-import { ico } from './icons.js?v=20261230201456';
-import { sb, esc, ONBOARDING_MEDIA_BUCKET, showSignIn } from './core.js?v=20261230201456';
-import { openReadingView } from './docdetail.js?v=20261230201456';
-import { homeTileHtml, wordTileHtml } from './onboarding.js?v=20261230201456';
+import { ico } from './icons.js?v=20261230213100';
+import { sb, esc, ONBOARDING_MEDIA_BUCKET, showSignIn } from './core.js?v=20261230213100';
+import { openReadingView } from './docdetail.js?v=20261230213100';
+import { homeTileHtml, wordTileHtml } from './onboarding.js?v=20261230213100';
 
 const SECTIONS = [
   ['about', 'یہ آپ کا گھر ہے', 'This is your home'],
@@ -41,6 +41,7 @@ function renderHome() {
   const sections = SECTIONS.filter(([code]) => view.cards.some(c => c.section === code));
   box.innerHTML = `
     <div class="start-home landing-home">
+      <img class="app-seal" src="icons/icon-192.png" alt="" width="88" height="88">
       <h1 class="landing-title">Digital Urdu Archive</h1>
       <div id="landing-word">${view.word ? wordTileHtml(view.word, 'data-landing-word') : ''}</div>
       <div class="start-tiles">

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/AtkinsonHyperlegibleNext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261230201456">
+<link rel="stylesheet" href="css/style.css?v=20261230213100">
 <style>
 #login-screen, #recovery-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; box-sizing: border-box; }
 #login-card, #recovery-card { width: 100%; max-width: 360px; }
@@ -32,6 +32,7 @@
 
 <div id="login-screen" style="display:none;">
   <div class="panel" id="login-card">
+    <img class="app-seal" src="icons/icon-192.png" alt="" width="72" height="72">
     <h2 style="text-align:center;">Digital Urdu Archive</h2>
     <p class="hint" style="text-align:center; margin-bottom:16px;">Sign in, or sign up with your mobile number</p>
     <div class="field"><label id="login-id-label" for="login-email">Mobile phone or email</label><input id="login-email" type="text" autocomplete="username" autocapitalize="off" spellcheck="false"><div class="hint" id="login-id-hint" style="display:none;">For example 0300 1234567</div></div>
@@ -96,6 +97,6 @@
 
 <!-- Fixed version with its fingerprint: the browser refuses any other file. The other libraries load when needed (js/core.js). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-<script type="module" src="js/app.js?v=20261230201456"></script>
+<script type="module" src="js/app.js?v=20261230213100"></script>
 </body>
 </html>
