@@ -3,12 +3,12 @@
 // review. A recording stays on the phone (IndexedDB) until the server has confirmed it, so a phone call
 // or a closed page doesn't lose it. The database is the real gate: this module collects and shows.
 
-import { ico } from './icons.js?v=20261230213100';
+import { ico } from './icons.js?v=20261230221119';
 import { quiet,
   sb, State, esc, withStatus, labelOf, isAdmin, isCoordinator, isDeptMember, AUDIO_BUCKET, AUDIO_FORMATS,
   audioFileProblem, audioDurationOf, mountAudioPlayer, eraseMyAudioFiles,
   helpLinkHtml, confirmPopup, promptPopup
-} from './core.js?v=20261230213100';
+} from './core.js?v=20261230221119';
 
 // AAC in MP4 first, the likeliest to play on every phone; plain 'audio/mp4' can hold Opus, as in Chrome.
 const RECORD_FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -347,7 +347,7 @@ async function renderRecorder(main, documentId, state) {
   main.innerHTML = `
     <div class="panel">
       <div class="btn-row start-back-row"><button class="btn secondary back-btn" id="rc-back">&lsaquo; Back</button></div>
-      <h2 style="margin:0 0 8px;" dir="auto">${esc(titleInOwnLanguage(doc))}</h2>
+      <h2 class="rc-title" dir="auto"${!doc.language || doc.language === 'URD' ? ' lang="ur"' : ''}>${esc(titleInOwnLanguage(doc))}</h2>
       <div class="hint">Document #${esc(documentId)}</div>
       ${state.note ? `<p style="white-space:pre-wrap;" dir="auto"><b>From who listened:</b> ${esc(state.note)}</p>` : ''}
       <div id="rc-recovered"></div>
@@ -358,13 +358,13 @@ async function renderRecorder(main, documentId, state) {
         <div id="rc-trial-result"></div>
       </div>
       ${format ? '' : '<p class="hint">This browser cannot record here. You can still record with your phone\'s own recorder, and upload the file below.</p>'}
-      <div class="subpanel" style="margin-top:12px;">
-        <b>Or upload a recording made with your phone</b>
+      <details class="subpanel rc-upload"${format ? '' : ' open'}>
+        <summary>Or upload a recording made with your phone</summary>
         <div class="hint">MP3 or M4A plays on every phone. Up to 25 MB.</div>
         <input id="rc-file" type="file" accept=".mp3,.m4a,.mp4,.aac,.ogg,.opus,.webm,audio/*" style="margin-top:6px;">
-      </div>
+      </details>
     </div>
-    <div class="panel"><div dir="auto" class="${readingTextClass(doc.language)}" style="font-size:var(--fs-7);" id="rc-text">${esc(texts[0]?.body)}</div></div>
+    <div class="panel rc-page"><div dir="auto" class="${readingTextClass(doc.language)}" id="rc-text">${esc(texts[0]?.body)}</div></div>
     <div class="panel" id="rc-controls" style="position:sticky;bottom:0;z-index:5;margin-bottom:0;padding:10px 14px;"></div>`;
 
   document.getElementById('rc-back').addEventListener('click', leaveRecorder);

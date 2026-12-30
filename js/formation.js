@@ -10,10 +10,11 @@
 // (formation_enrollees) e' visibile solo al proprietario o a Coordinator/Admin, stesso schema
 // del "Who?" delle bacheche (72_board_post_reads.sql).
 
-import { ico } from './icons.js?v=20261230213100';
-import { titleTrioHtml, sb, State, esc, withStatus, canReviewApplications, quiet, isDeptLead, isAdmin, optionsHtml, labelOf, today, nameMapForIds, confirmPopup } from './core.js?v=20261230213100';
+import { ico } from './icons.js?v=20261230221119';
+import { URDU_SCRIPT, titleTrioHtml, sb, State, esc, withStatus, canReviewApplications, quiet, isDeptLead, isAdmin, optionsHtml, labelOf, today, nameMapForIds, confirmPopup } from './core.js?v=20261230221119';
 // The reader (a path read like a book) shows the same document card as the Library, as dashboard.js and matchreview.js do.
-import { renderDocDetail } from './docdetail.js?v=20261230213100';
+import { renderDocDetail } from './docdetail.js?v=20261230221119';
+import { loadReadingPrefs, wireSizeBtns, pagesBar, progressHtml, showProgress, showBookmarkBtn } from './readingprefs.js?v=20261230221119';
 
 // Thumbnails (migration 93, owner's request to make the catalog "look like Coursera") - a public
 // bucket, same shape as board post images (BOARD_MEDIA_BUCKET in core.js), but not shared outside
@@ -599,17 +600,13 @@ function openReader(index) {
             <div class="fp-reader-path" dir="auto">${esc(reader.pathTitle)}</div>
             <div class="fp-reader-pos" id="fp-reader-pos"></div>
           </div>
-          <button type="button" class="btn fp-bookmark-btn" id="fp-reader-bookmark"></button>
-          <button type="button" class="btn secondary" id="fp-reader-toc-btn" aria-label="Contents">&#9776;<span class="fp-btn-label"> Contents</span></button>
+          <button type="button" class="btn secondary" id="fp-reader-toc-btn">&#9776; Contents</button>
         </div>
+        ${progressHtml('fp-reader')}
         <div class="fp-reader-toc" id="fp-reader-toc" hidden></div>
         <div class="fp-bookmark-ribbon" id="fp-bookmark-ribbon" hidden>${ico('bookmark')} Your bookmark is on this page</div>
         <div class="fp-reader-body" id="fp-reader-body"></div>
-        <div class="fp-reader-nav">
-          <button type="button" class="btn secondary" id="fp-reader-prev">&lsaquo; Previous</button>
-          <span class="hint" id="fp-reader-count"></span>
-          <button type="button" class="btn" id="fp-reader-next">Next &rsaquo;</button>
-        </div>
+        ${pagesBar('fp-reader')}
       </div>`);
     history.pushState({ fpReader: true }, '');
     wireReader();
@@ -617,6 +614,8 @@ function openReader(index) {
   showReaderPage(index);
 }
 
+// A text that begins in Urdu is drawn in Nastaliq, larger and with more room between the lines (style.css [lang="ur"]).
+const urdu = text => (URDU_SCRIPT.test((text || '').trim().slice(0, 12)) ? ' lang="ur"' : '');
 async function showReaderPage(index) {
   if (index < 0 || index >= reader.items.length || reader.loading) return;
   reader.loading = true;
@@ -624,7 +623,7 @@ async function showReaderPage(index) {
   const it = reader.items[index];
   const inChapter = reader.items.filter(x => x.chapter.id === it.chapter.id);
   document.getElementById('fp-reader-pos').innerHTML = `Module ${it.moduleNumber} &middot; Chapter ${esc(it.chapterLabel)} &middot; ${inChapter.indexOf(it) + 1} of ${inChapter.length}`;
-  document.getElementById('fp-reader-count').textContent = `${index + 1} / ${reader.items.length}`;
+  showProgress('fp-reader', index, reader.items.length);
   document.getElementById('fp-reader-prev').disabled = index === 0;
   document.getElementById('fp-reader-next').disabled = index === reader.items.length - 1;
   document.getElementById('fp-reader-toc').hidden = true;
@@ -636,9 +635,9 @@ async function showReaderPage(index) {
   body.innerHTML = `
     ${pic ? `<img src="${esc(thumbnailUrl(pic))}" alt="" class="fp-reader-img">` : ''}
     <div class="fp-reader-post">
-      <div class="fp-reader-chapter" dir="auto">${esc(it.chapter.title)}</div>
-      <h2 dir="auto">${esc(it.post.title)}</h2>
-      ${it.post.body ? `<div dir="auto" style="white-space:pre-wrap;">${esc(it.post.body)}</div>` : ''}
+      <div class="fp-reader-chapter" dir="auto"${urdu(it.chapter.title)}>${esc(it.chapter.title)}</div>
+      <h2 dir="auto"${urdu(it.post.title)}>${esc(it.post.title)}</h2>
+      ${it.post.body ? `<div dir="auto" class="fp-reader-text"${urdu(it.post.body)}>${esc(it.post.body)}</div>` : ''}
     </div>
     ${doc ? '<div class="panel fp-reader-doc" id="doc-detail"></div>'
       : (it.post.document_id != null ? '<div class="hint">The document of this post is not available to you.</div>' : '')}`;
@@ -656,10 +655,7 @@ function updateBookmarkButton() {
   // The two states look nothing alike (Owner's request, 2026-11-23): an empty outline "Bookmark", or a filled gold
   // "Bookmarked ✓" with a ribbon on the page itself.
   const here = reader.bookmarkPostId === reader.items[reader.index].post.id;
-  btn.innerHTML = here ? ico('bookmark') + ' Bookmarked ' + ico('check') : '&#9734; Bookmark';
-  btn.setAttribute('aria-pressed', String(here));
-  btn.classList.toggle('fp-bookmark-on', here);
-  btn.title = here ? 'Remove the bookmark' : 'Keep my place here';
+  showBookmarkBtn(btn, here);
   const ribbon = document.getElementById('fp-bookmark-ribbon');
   if (ribbon) ribbon.hidden = !here;
 }
@@ -698,6 +694,7 @@ function readerTocHtml() {
 
 function wireReader() {
   const go = d => showReaderPage(reader.index + d);
+  wireSizeBtns('fp-reader', document.getElementById('fp-reader'), document.getElementById('fp-reader-body'), loadReadingPrefs(22));
   document.getElementById('fp-reader-prev').addEventListener('click', () => go(-1));
   document.getElementById('fp-reader-next').addEventListener('click', () => go(1));
   document.getElementById('fp-reader-close').addEventListener('click', () => {

@@ -8,9 +8,10 @@
 // The recordings of the Work can be heard on the page. Reserved and hidden texts never appear: the database decides
 // what each person can read (row level security), and proposals and removed texts are left out here.
 
-import { ico } from './icons.js?v=20261230213100';
-import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261230213100';
-import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261230213100';
+import { ico } from './icons.js?v=20261230221119';
+import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261230221119';
+import { loadReadingPrefs, wireSizeBtns, pagesBar, progressHtml, showProgress, showBookmarkBtn } from './readingprefs.js?v=20261230221119';
+import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261230221119';
 
 // A book: code (for its bookmark), category, title, the cover's author line, what a page is called, a line under the
 // title. Optional: order 'title' (A to Z, with letters, for texts that seldom have a date; otherwise by date, with
@@ -731,6 +732,13 @@ const numberOf = (it, doc) => (doc || it.urdu || it.italian || it.audios[0] || {
 
 // ---------- The shelf ----------
 
+// Beside the title on a book's page: from when to when, and how many pages.
+function factsOf(book, items) {
+  const years = items.filter(i => i.date).map(i => i.date.slice(0, 4)).sort();
+  const first = years[0], last = years[years.length - 1];
+  return [first && (first === last ? first : `${first} – ${last}`), `${items.length} ${book.unit[items.length === 1 ? 0 : 1]}`].filter(Boolean).map(esc).join(' &middot; ');
+}
+
 function coverHtml(book, items, attrs = '', big = false) {
   const years = items.filter(i => i.date).map(i => i.date.slice(0, 4)).sort();
   const span = years.length ? (years[0] === years[years.length - 1] ? years[0] : `${years[0]} – ${years[years.length - 1]}`) : '';
@@ -804,6 +812,7 @@ async function renderBookPage(main, book, openKey, cached = false) {
           <h2 class="book-title">${esc(book.title)}</h2>
           ${book.title_ur ? `<div class="book-title-ur" dir="rtl" lang="ur">${esc(book.title_ur)}</div>` : ''}
           ${book.title_it ? `<div class="book-title-it" lang="it">${esc(book.title_it)}</div>` : ''}
+          ${items.length ? `<div class="book-facts">${factsOf(book, items)}</div>` : ''}
           ${book.about ? `<p class="book-about">${esc(book.about)}</p>` : ''}
           ${isAdmin() ? '<div class="btn-row" style="margin:0 0 10px;"><button type="button" class="btn secondary" id="book-edit">Edit the book</button></div>' : ''}
           ${items.length ? `<button class="btn big-btn" id="book-start">${ico('book')} ${marked ? 'Continue reading' : 'Start reading'}</button>
@@ -871,17 +880,13 @@ function openReader(index) {
             <div class="fp-reader-path">${esc(view.book.title)}</div>
             <div class="fp-reader-pos" id="br-pos"></div>
           </div>
-          <button type="button" class="btn fp-bookmark-btn" id="br-bookmark"></button>
-          <button type="button" class="btn secondary" id="br-toc-btn" aria-label="Contents">&#9776;<span class="fp-btn-label"> Contents</span></button>
+          <button type="button" class="btn secondary" id="br-toc-btn">&#9776; Contents</button>
         </div>
+        ${progressHtml('br')}
         <div class="fp-reader-toc" id="br-toc" hidden></div>
         <div class="fp-bookmark-ribbon" id="br-ribbon" hidden>${ico('bookmark')} Your bookmark is on this page</div>
         <div class="fp-reader-body" id="br-body"></div>
-        <div class="fp-reader-nav">
-          <button type="button" class="btn secondary" id="br-prev">&lsaquo; Previous</button>
-          <span class="hint" id="br-count"></span>
-          <button type="button" class="btn" id="br-next">Next &rsaquo;</button>
-        </div>
+        ${pagesBar('br')}
       </div>`);
     history.pushState({ bookReader: true }, '');
     wireReader();
@@ -906,7 +911,7 @@ async function showPage(index) {
   const it = view.items[index];
   document.getElementById('br-pos').textContent = view.book.order === 'title' || it.whole
     ? `page ${index + 1} of ${view.items.length}` : `${yearOf(it)} · page ${index + 1} of ${view.items.length}`;
-  document.getElementById('br-count').textContent = `${index + 1} / ${view.items.length}`;
+  showProgress('br', index, view.items.length);
   document.getElementById('br-prev').disabled = index === 0;
   document.getElementById('br-next').disabled = index === view.items.length - 1;
   document.getElementById('br-toc').hidden = true;
@@ -937,9 +942,9 @@ async function showPage(index) {
         ${otherTitles(it).map(([k, t]) => (k === 'ur' ? `<div class="book-leaf-ur" dir="rtl" lang="ur">${esc(t)}</div>` : `<div class="book-leaf-it" dir="auto">${esc(t)}</div>`)).join('')}
         ${numberOf(it, doc) ? `<div class="book-leaf-num">#${esc(numberOf(it, doc))}</div>` : ''}
         <div class="book-leaf-tools">
-          ${it.urdu && it.italian ? `<div class="book-lang" role="group" aria-label="Language">
-            <button type="button" class="btn ${lang === 'URD' ? '' : 'secondary'}" data-lang="URD" aria-pressed="${lang === 'URD'}">Urdu</button>
-            <button type="button" class="btn ${lang === 'ITA' ? '' : 'secondary'}" data-lang="ITA" aria-pressed="${lang === 'ITA'}">Italian</button>
+          ${it.urdu && it.italian ? `<div class="reading-langs" role="group" aria-label="Language">
+            <button type="button" data-lang="URD" aria-pressed="${lang === 'URD'}">Urdu</button>
+            <button type="button" data-lang="ITA" aria-pressed="${lang === 'ITA'}">Italian</button>
           </div>` : (doc ? `<span class="book-lang-only">${lang === 'URD' ? 'In Urdu' : 'In Italian: the Urdu text is not in the archive yet'}</span>` : '')}
           ${it.audios.length ? `<button type="button" class="btn book-listen" id="br-listen">${ico('sound')} Listen${it.audios[0].duration ? ` <span class="reader-btn-note">${esc(it.audios[0].duration)}</span>` : ''}</button>` : ''}
           ${it.video ? `<a class="btn secondary" href="${esc(it.video.external_url)}" target="_blank" rel="noopener noreferrer">${ico('play')} Watch</a>` : ''}
@@ -1002,10 +1007,7 @@ function updateBookmark() {
   const btn = document.getElementById('br-bookmark');
   if (!btn) return;
   const here = view.bookmarkKey === view.items[view.index].key;
-  btn.innerHTML = here ? ico('bookmark') + ' Bookmarked ' + ico('check') : '&#9734; Bookmark';
-  btn.setAttribute('aria-pressed', String(here));
-  btn.classList.toggle('fp-bookmark-on', here);
-  btn.title = here ? 'Remove the bookmark' : 'Keep my place here';
+  showBookmarkBtn(btn, here);
   document.getElementById('br-ribbon').hidden = !here;
 }
 
@@ -1028,6 +1030,7 @@ async function toggleBookmark() {
 
 function wireReader() {
   const go = d => showPage(view.index + d);
+  wireSizeBtns('br', document.getElementById('book-reader'), document.getElementById('br-body'), loadReadingPrefs(22));
   document.getElementById('br-prev').addEventListener('click', () => go(-1));
   document.getElementById('br-next').addEventListener('click', () => go(1));
   document.getElementById('br-close').addEventListener('click', () => {

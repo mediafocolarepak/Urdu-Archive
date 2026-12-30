@@ -2,9 +2,9 @@
 // app, on a computer next to the steps, on a phone on the whole screen. Used by the task desk and by the review (tasks.js).
 // PDFs are drawn with pdf.js, Word files are read with mammoth and InPage files with the converter: nothing leaves the app.
 
-import { ico } from './icons.js?v=20261230213100';
-import { sb, esc, BUCKET, withStatus, loadLibrary, loadPdfJs, fetchDriveFile, textDir, errorText } from './core.js?v=20261230213100';
-import { inPageBytesToUnicode } from './inpageconverter.js?v=20261230213100';
+import { ico } from './icons.js?v=20261230221119';
+import { sb, esc, BUCKET, withStatus, loadLibrary, loadPdfJs, fetchDriveFile, textDir, errorText } from './core.js?v=20261230221119';
+import { inPageBytesToUnicode } from './inpageconverter.js?v=20261230221119';
 
 const ending = name => ((String(name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
 

@@ -12,14 +12,14 @@
   --r-1: 8px; --r-2: 12px; --r-3: 16px;
   /* The same by day and by night: the wood of the bar at the top, recording, bookmarks, the leather of the books, paper. */
   --wood-1: #3f2718; --wood-2: #2a180e; --wood-ink: #fbf0da; --wood-gold: #f3c875; --wood-line: #c98b2c;
-  --rec: #b3261e; --rec-ink: #ffffff;
+  --rec: #b3261e; --rec-ink: #ffffff; --rec-text: #b3261e;
   --mark: #f2b705; --mark-ink: #1a150d; --mark-line: #b58500; --mark-shadow: 0 2px 8px rgba(181, 133, 0, .45);
   --leather-1: #2a5f92; --leather-2: #102a45; --leather-title: #fff3d6; --leather-ink: #f6e7c1; --leather-soft: #e6cf94; --leather-gold: #d9b45a;
   --paper: #ffffff; --paper-ink: #1a1a1a; --paper-line: #999999; --paper-soft: #eeeeee; --desk: #57524a; --veil: rgba(28, 15, 8, .58);
 }
 :root, :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f6f1e8; --panel: #ffffff; --ink: #24190f; --ink-soft: #66584a; --line: #e2d8c9; --field-line: #9c886d;
+  --bg: #f6f1e8; --page: #fbf5e9; --panel: #ffffff; --ink: #24190f; --ink-soft: #66584a; --line: #e2d8c9; --field-line: #9c886d;
   --accent: #6f4522; --accent-ink: #fffaf0; --accent-soft: #f3e7d3; --gold: #c98b2c; --ring: #a4690f; --link: #1b4fa8;
   --danger: #a13a2e; --danger-ink: #ffffff; --good: #3d7d3d; --wait: #b97a12;
   --shadow: 0 1px 2px rgba(59, 36, 22, .10), 0 4px 14px rgba(59, 36, 22, .08);
@@ -33,7 +33,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #17100b; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
+    --bg: #17100b; --page: #1d140d; --rec-text: #f0958a; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
     --accent: #e3ae5c; --accent-ink: #2a180c; --accent-soft: #3d2b1c; --gold: #e3ae5c; --ring: #e3ae5c; --link: #9ec5ee;
     --danger: #e88878; --danger-ink: #2a0f08; --good: #8fc487; --wait: #e5b45a;
     --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 4px 14px rgba(0, 0, 0, .28);
@@ -47,7 +47,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #17100b; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
+  --bg: #17100b; --page: #1d140d; --rec-text: #f0958a; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
   --accent: #e3ae5c; --accent-ink: #2a180c; --accent-soft: #3d2b1c; --gold: #e3ae5c; --ring: #e3ae5c; --link: #9ec5ee;
   --danger: #e88878; --danger-ink: #2a0f08; --good: #8fc487; --wait: #e5b45a;
   --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 4px 14px rgba(0, 0, 0, .28);
@@ -452,15 +452,14 @@ td.sibling-title.doc-title-ur { font-size: 1.05em; line-height: 2; }
 [data-module-block] { scroll-margin-top: 70px; }
 /* Formation path read like a book (Owner's request, 2026-11-12): one post per page over the path, below popups (1000). */
 .fp-read-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.fp-reader { position: fixed; inset: 0; z-index: 900; background: var(--bg); display: flex; flex-direction: column; }
-.fp-reader-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.fp-reader { position: fixed; inset: 0; z-index: 900; background: var(--page); display: flex; flex-direction: column; }
+.fp-reader-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--page); }
 .fp-reader-bar .btn { flex: 0 0 auto; white-space: nowrap; padding: 6px 10px; }
 .fp-reader-close { font-size: var(--fs-3); line-height: 1; }
 .fp-reader-where { flex: 1 1 auto; min-width: 0; }
 .fp-reader-path { font-weight: 700; font-size: var(--fs-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fp-reader-pos { font-size: var(--fs-1); color: var(--ink-soft); }
-.fp-bookmark-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.fp-reader-body { flex: 1 1 auto; overflow-y: auto; padding: 16px; }
+.fp-reader-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px; }
 .fp-reader-body > * { max-width: 860px; margin-left: auto; margin-right: auto; }
 .fp-reader-post { margin-bottom: 14px; }
 /* Pictures of modules and posts (migration 145): wide pictures, 5:2, with rounded corners and a soft shadow. */
@@ -468,23 +467,22 @@ td.sibling-title.doc-title-ur { font-size: 1.05em; line-height: 2; }
 .fp-module-img { display: block; width: calc(100% + 0px); aspect-ratio: 5 / 2; max-height: 260px; object-fit: cover; border-radius: var(--r-1); margin: 0 0 10px; }
 .fp-post-thumb { width: 64px; height: 26px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; }
 .fp-picture-preview { display: block; max-width: 260px; width: 100%; border-radius: var(--r-1); }
-.fp-reader-post h2 { margin: 2px 0 8px; }
+.fp-reader-post h2 { margin: 2px 0 8px; font-size: var(--fs-7); line-height: 1.35; }
+.fp-reader-chapter[lang="ur"] { font-family: var(--font-ur); font-size: var(--fs-4); line-height: 2; }
+.fp-reader-post h2[lang="ur"] { font-family: var(--font-ur); line-height: 2; }
+.fp-reader-text { white-space: pre-wrap; font-size: calc(var(--read-size, var(--fs-6)) * .82); line-height: 1.65; }
+.fp-reader-text[lang="ur"] { font-family: var(--font-ur); font-size: var(--read-size, var(--fs-6)); line-height: 2.3; }
 .fp-reader-chapter { font-size: var(--fs-1); color: var(--accent); font-weight: 600; }
 .fp-reader-doc { margin-bottom: 12px; }
-.fp-reader-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--panel); }
-.fp-reader-nav .btn { min-width: 110px; }
-.fp-reader-nav .btn:disabled { opacity: .4; cursor: default; }
-.fp-reader-toc { max-height: 60vh; overflow-y: auto; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); }
+.fp-reader-toc { flex: none; max-height: 68vh; overflow-y: auto; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); }
 .fp-toc-module { font-weight: 700; margin: 10px 0 2px; }
-.fp-toc-chapter { font-size: var(--fs-1); color: var(--ink-soft); margin: 6px 0 0 8px; }
-.fp-toc-post { display: block; width: 100%; text-align: start; background: none; border: 0; border-radius: var(--r-1); padding: 5px 8px 5px 18px; color: inherit; font: inherit; font-size: var(--fs-1); cursor: pointer; }
+.fp-toc-chapter { font-family: var(--font-ur); font-size: var(--fs-2); line-height: 1.7; color: var(--ink-soft); margin: 6px 0 0 8px; }
+.fp-toc-post { display: block; width: 100%; min-height: 44px; text-align: start; background: none; border: 0; border-radius: var(--r-1); padding: 6px 10px 6px 18px; color: inherit; font: inherit; font-family: var(--font-ur); font-size: var(--fs-3); line-height: 1.8; cursor: pointer; }
 .fp-toc-post:hover { color: var(--accent); }
 .fp-toc-post.current { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 @media (max-width: 600px) {
   .fp-reader-bar { padding: 6px 8px; gap: 6px; }
-  .fp-reader-body { padding: 12px; }
-  .fp-reader-nav .btn { min-width: 0; }
-  .fp-btn-label { display: none; }
+  .fp-reader-body { padding: 14px 18px 24px; }
 }
 .overlay-message { white-space: pre-wrap; font-size: var(--fs-3); line-height: 1.6; margin: 8px 0 4px; }
 /* An announcement's language buttons beside its heading, and its Urdu text in Nastaliq (migration 131). */
@@ -617,28 +615,56 @@ body:not(.is-operator):not(.is-leader) .toast-notification ~ .toast-notification
   .has-bottom-nav #main[data-section="sharewithus"] > .panel, .has-bottom-nav #main[data-section="readings"] > *, .has-bottom-nav #main[data-section="jointeam"] > *, .has-bottom-nav #main[data-section="proposals"] > * { max-width: 900px; margin-left: auto; margin-right: auto; }
 }
 
-/* ---------- Reading view (large print), see openReadingView in docdetail.js ---------- */
-.reading-view {
-  --rv-bg: var(--panel); --rv-fg: var(--ink);
-  position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column;
-  background: var(--rv-bg); color: var(--rv-fg);
+/* ---------- The pages to read (restyling, phase 4, 2026-12-30) ----------
+   One page for the large text of a document (openReadingView in docdetail.js), the books and the formation paths: warm paper, wide
+   margins, Nastaliq with room between the lines, and the commands in one bar at the bottom, under the thumb (readingprefs.js). */
+.reading-view { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: var(--page); color: var(--ink); }
+/* White on black, black on white: the bar and the buttons follow the page. */
+.reading-view[data-mode="dark"] { color-scheme: dark; --page: #000; --rec-text: #f0958a; --panel: #14110d; --ink: #f6efdc; --ink-soft: #cdbfa6; --line: #4a4136; --accent: #e3ae5c; --accent-ink: #1a0f06; --accent-soft: #2b241a; --gold: #e3ae5c; }
+.reading-view[data-mode="light"] { color-scheme: light; --page: #fff; --rec-text: #b3261e; --panel: #fff; --ink: #000; --ink-soft: #444; --line: #bbb; --accent: #000; --accent-ink: #fff; --accent-soft: #eee; --gold: #8a6414; }
+.reading-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 10px 14px; }
+.reading-langs { display: inline-flex; padding: 3px; background: var(--accent-soft); border-radius: var(--r-2); box-shadow: inset 0 0 0 1px var(--line); }
+.reading-langs button { min-height: 44px; padding: 4px 13px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 600 var(--fs-3)/1.2 var(--font-ui); cursor: pointer; }
+.reading-langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.reading-body { flex: 1; overflow-y: auto; padding: 6px 24px 48px; outline: none; }
+.reading-body:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+.reading-head { max-width: 760px; margin: 0 auto 20px; text-align: center; }
+.reading-title { font-family: var(--font-ur); font-weight: 600; font-size: var(--fs-4); line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.reading-title-ur { margin-top: 12px; font-family: var(--font-ur); font-weight: 700; font-size: 30px; line-height: 2; overflow-wrap: anywhere; }
+/* With no Urdu title under it, the title in English or Italian is the large one. */
+.reading-title:has(+ .reading-title-ur[hidden]) { color: var(--ink); font-size: var(--fs-7); line-height: 1.7; }
+.reading-head::after { content: ""; display: block; width: 88px; height: 2px; margin: 12px auto 0; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.reading-text { max-width: 760px; margin: 0 auto; white-space: pre-wrap; font-family: var(--font-ur); font-size: var(--read-size, var(--fs-6)); line-height: 2.3; text-align: start; overflow-wrap: break-word; }
+/* A text in Italian, English or another Latin-script language (154_readings_any_language.sql): its letters look larger than the Urdu ones. */
+.reading-text.reading-text-latin { font-family: var(--font-book); font-size: calc(var(--read-size, var(--fs-6)) * .9); line-height: 1.7; }
+.reading-player { padding: 6px 16px 8px; background: var(--panel); border-top: 1px solid var(--line); }
+.reading-player > * { max-width: 760px; margin: 0 auto; }
+.read-bar { position: relative; z-index: 1; flex: none; display: flex; justify-content: center; gap: 2px; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); background: var(--panel); box-shadow: 0 -1px 0 var(--line), 0 -8px 20px rgba(0, 0, 0, .06); }
+.read-btn { flex: 1 1 auto; min-width: 0; max-width: 140px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 5px 4px; border: 0; border-radius: var(--r-2); background: none; color: var(--ink); font: 600 var(--fs-1)/1.15 var(--font-ui); text-align: center; cursor: pointer; }
+.read-btn:hover { background: var(--accent-soft); }
+.read-btn:active { transform: translateY(1px); }
+.read-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
+.read-btn:disabled { opacity: .38; cursor: default; background: none; }
+.read-btn[aria-expanded="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--line); }
+.read-ic { height: 26px; display: flex; align-items: center; font-size: 21px; line-height: 1; white-space: nowrap; }
+.read-ic .ico { width: 25px; height: 25px; }
+#rv-record .read-ic, #rv-listen .read-ic { color: var(--rec-text); }
+.read-btn[id$="-prev"] .read-ic, .read-btn[id$="-next"] .read-ic { font-size: 34px; font-weight: 400; }
+.read-btn[id$="-next"]:not(:disabled) { background: var(--btn-light) var(--accent); color: var(--accent-ink); box-shadow: var(--btn-shadow); }
+.read-btn.fp-bookmark-on { background: var(--mark); color: var(--mark-ink); box-shadow: var(--mark-shadow); }
+.read-btn.fp-bookmark-on .ico { fill: currentColor; }
+.read-progress { flex: none; height: 3px; background: var(--line); }
+.read-progress i { display: block; height: 100%; background: var(--gold); transition: width .25s ease; }
+@media (min-width: 700px) {
+  .reading-body { padding: 14px 40px 64px; }
+  .reading-title-ur { font-size: 34px; }
+  .read-bar { gap: 8px; }
+  .read-btn { flex: 0 1 130px; }
 }
-.reading-view[data-mode="dark"] { --rv-bg: #000; --rv-fg: #f6efdc; }
-.reading-view[data-mode="light"] { --rv-bg: #fff; --rv-fg: #000; }
-.reading-toolbar {
-  display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line);
-  background: var(--rv-bg);
-}
-.reading-toolbar .btn { min-height: 48px; min-width: 56px; font-size: var(--fs-3); }
-.reading-toolbar #rv-close { margin-left: auto; }
-.reading-body { flex: 1; overflow-y: auto; padding: 16px 20px 48px; }
-.reading-title { max-width: 40em; margin: 0 auto 12px; font-weight: 600; font-size: var(--fs-5); line-height: 1.8; font-family: var(--font-ur); }
-.reading-text {
-  max-width: 40em; margin: 0 auto; white-space: pre-wrap; line-height: 2.1; text-align: start;
-  font-family: var(--font-ur);
-}
-/* A text in Italian, English or another Latin-script language (154_readings_any_language.sql) */
-.reading-text.reading-text-latin { font-family: var(--font-book); line-height: 1.7; }
+/* A small phone, or very large text in My Profile: the five names still stay on one line. */
+.reading-view, .fp-reader { container-type: inline-size; }
+@container (max-width: 335px) { .read-bar { gap: 0; padding-left: 4px; padding-right: 4px; } .read-btn { font-size: 13px; padding: 5px 2px; } }
+@container (max-width: 290px) { .read-btn { font-size: 11px; } }
 
 /* Help tab (userguide.js): guides by activity, one scroll, large enough to read on a phone */
 .help-panel { max-width: 760px; margin: 0 auto; }
@@ -817,11 +843,17 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 .fp-reader-path { font-size: var(--fs-3); }
 .fp-reader-pos { font-size: var(--fs-1); }
 .fp-reader-chapter { font-size: var(--fs-1); }
-.fp-reader-nav { padding: 10px 12px; }
-.fp-reader-nav .btn { flex: 1 1 0; max-width: 260px; min-height: 54px; font-size: var(--fs-4); }
 /* Read aloud: numbered steps, a large round red Record button, texts waiting as cards. */
 .rd-step { display: flex; align-items: center; gap: 10px; font-size: var(--fs-4); font-weight: 700; margin: 4px 0 10px; }
 .rd-step-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--sec, var(--accent)); color: var(--sec-ink, var(--accent-ink)); display: flex; align-items: center; justify-content: center; font-size: var(--fs-4); }
+.panel .rc-title { margin: 0 0 4px; font-family: var(--font-ur); font-size: var(--fs-6); line-height: 1.5; }
+.panel .rc-title[lang="ur"] { font-size: 28px; line-height: 2; }
+.rc-page { background: var(--page); padding: 14px 20px 28px; }
+.rc-page .reading-text { --read-size: 26px; }
+.rc-upload { margin-top: 12px; }
+.rc-upload summary { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; }
+.rc-upload summary::after { content: "\203A"; margin-inline-start: auto; font-size: var(--fs-7); line-height: 1; transition: transform .15s; }
+.rc-upload[open] summary::after { transform: rotate(90deg); }
 /* The Record button of the recorder: a low red pill in one row with its step and hint, so the text keeps the screen
    (Owner's request, 2026-12-01; it was a 104 px circle). */
 .record-row { display: flex; align-items: center; gap: 12px; }
@@ -843,8 +875,6 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 .help-row-summary { font-size: var(--fs-2); }
 .help-head h2 { font-size: var(--fs-6); color: var(--sec, var(--accent)); }
 /* Bookmarks in the formation reader (Owner's request, 2026-11-23): easy to find, and on/off very different. */
-.btn.fp-bookmark-btn { background: transparent; color: var(--ink); border: 2px dashed var(--ink-soft); font-size: var(--fs-3); }
-.btn.fp-bookmark-btn.fp-bookmark-on { background: var(--mark); color: var(--mark-ink); border: 2px solid var(--mark-line); box-shadow: var(--mark-shadow); }
 .fp-bookmark-ribbon { margin: 0; padding: 8px 16px; background: var(--mark); color: var(--mark-ink); font-weight: 700; font-size: var(--fs-3); text-align: center; }
 .fp-bookmark-ribbon[hidden] { display: none; }
 .fp-toc-bookmark { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--r-2); background: var(--mark); color: var(--mark-ink); font-size: var(--fs-1); font-weight: 700; }
@@ -857,29 +887,34 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 .tab-btn[data-tab="books"], .bn-btn[data-tab="books"], .home-tile[data-start-tab="books"], #main[data-section="books"] { --sec: var(--c-books); }
 #main[data-section="books"] { --sec-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2019V5a2%202%200%200%201%202-2h13v14H6a2%202%200%200%200-2%202zm0%200a2%202%200%200%200%202%202h13M9%207h6%22%2F%3E%3C%2Fsvg%3E"); }
 /* The cover: a real book's look - deep blue, a gold frame, the title in a serif type. */
-.book-shelf { display: flex; flex-wrap: wrap; gap: 22px; padding: 6px 2px 10px; }
-.book-cover { width: 200px; aspect-ratio: 3 / 4; padding: 12px; border: 0; border-radius: 4px 12px 12px 4px; cursor: pointer; font: inherit; text-align: center;
+.book-shelf { --gap: 22px; display: grid; grid-template-columns: repeat(auto-fill, 200px); align-items: end; gap: 34px var(--gap); padding: 8px 10px 36px; margin: 0 -10px; overflow-x: clip; }
+.book-cover { position: relative; container-type: inline-size; width: 200px; aspect-ratio: 3 / 4; display: flex; flex-direction: column; padding: 12px; border: 0; border-radius: 4px 12px 12px 4px; cursor: pointer; font: inherit; text-align: center;
   background: var(--bk-pat, none), var(--bk-bg); color: var(--bk-ink);
   box-shadow: inset 7px 0 0 rgba(0, 0, 0, .28), inset 9px 0 0 rgba(255, 255, 255, .08), 0 10px 24px rgba(0, 0, 0, .28), 0 2px 4px rgba(0, 0, 0, .2);
-  transition: transform .18s ease, box-shadow .18s ease; }
-.book-cover:hover, .book-cover:focus-visible { transform: translateY(-4px) rotate(-1deg); box-shadow: inset 7px 0 0 rgba(0, 0, 0, .28), 0 16px 30px rgba(0, 0, 0, .32); }
-.book-cover-frame { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 10px 14px;
+  transition: filter .18s ease, box-shadow .18s ease; }
+.book-shelf > .book-cover { width: 100%; box-shadow: inset 7px 0 0 rgba(0, 0, 0, .28), inset 9px 0 0 rgba(255, 255, 255, .08), 5px -2px 14px rgba(0, 0, 0, .22); }
+.book-shelf > .book-cover::after { content: ""; position: absolute; z-index: 1; top: 100%; left: calc(var(--gap) / -2 - 1px); right: calc(var(--gap) / -2 - 1px); height: 13px; pointer-events: none;
+  background: linear-gradient(180deg, #a9713f, #7d4c26 22%, #5a3419 70%, #3c2110); box-shadow: 0 9px 12px -5px rgba(40, 20, 8, .42); }
+.book-shelf > .book-cover:last-child::after { right: -2000px; }
+.book-cover:hover, .book-cover:focus-visible { filter: brightness(1.1); }
+.book-cover-frame { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px 12px 12px;
   border: 2px solid var(--bk-gold); outline: 1px solid color-mix(in srgb, var(--bk-gold) 55%, transparent); outline-offset: -7px; border-radius: 2px; }
-.book-cover-author { font-family: var(--font-book); font-size: var(--fs-1); letter-spacing: .14em; text-transform: uppercase; color: var(--bk-soft); }
-.book-cover-title { white-space: normal; font-family: var(--font-book); font-size: var(--fs-8); font-weight: 700; line-height: 1.1; color: var(--bk-title); text-shadow: var(--bk-shadow); }
+.book-cover-author { font-family: var(--font-book); font-size: 11px; font-size: clamp(11px, 7.9cqw, 15px); line-height: 1.25; letter-spacing: .1em; text-transform: uppercase; color: var(--bk-soft); }
+.book-cover-title { white-space: normal; font-family: var(--font-book); font-size: 22px; font-size: 12.5cqw; font-weight: 700; line-height: 1.15; overflow-wrap: break-word; max-width: 100%; color: var(--bk-title); text-shadow: var(--bk-shadow); }
 .book-cover-rule { width: 46%; height: 2px; background: linear-gradient(90deg, transparent, var(--bk-gold), transparent); margin: 2px 0; }
 .book-cover-years { font-family: var(--font-book); font-size: var(--fs-3); color: var(--bk-ink); }
 .book-cover-count { font-size: var(--fs-1); color: var(--bk-soft); }
-.book-cover-big { width: 210px; cursor: default; }
-.book-cover-big:hover { transform: none; }
+.book-cover-big { flex: none; width: 176px; cursor: default; pointer-events: none; }
+.book-cover-big .book-cover-years, .book-cover-big .book-cover-count { display: none; }
 /* A book's page: the cover beside the title and the main button, then the contents. */
 .book-head { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 4px 0 18px; }
 .book-head-text { flex: 1 1 260px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.book-facts { font-size: var(--fs-3); font-weight: 600; color: var(--ink-soft); }
 .panel .book-title { font-family: var(--font-book); font-size: var(--fs-8); margin: 0; color: var(--sec, var(--accent)); }
 .book-about { font-size: var(--fs-4); line-height: 1.5; margin: 0; }
 .panel h3.book-index-title { font-size: var(--fs-6); margin: 6px 0 10px; color: var(--sec, var(--accent)); font-family: var(--font-book); }
 .book-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 8px 0; }
-.book-year-chip { font: inherit; font-size: var(--fs-2); font-weight: 600; padding: 8px 12px; min-height: 40px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.book-year-chip { font: inherit; font-size: var(--fs-2); font-weight: 600; padding: 8px 12px; min-height: 44px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
 .book-year-chip:hover, .book-year-chip:focus-visible { border-color: var(--sec, var(--accent)); color: var(--sec, var(--accent)); }
 .book-index { display: flex; flex-direction: column; }
 .book-index-year { font-family: var(--font-book); font-size: var(--fs-6); font-weight: 700; color: var(--sec, var(--accent)); margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--sec, var(--accent)); scroll-margin-top: 64px; }
@@ -894,25 +929,30 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 .book-index-kinds { font-size: var(--fs-1); color: var(--ink-soft); }
 .fp-reader-toc .book-index-year { font-size: var(--fs-4); margin-top: 12px; }
 /* A page of the book: date, title, tools, then the text in large type, like a printed page. */
-.book-reader .fp-reader-body { background: var(--bg); }
-.book-leaf { max-width: 760px; margin: 0 auto; background: var(--panel); border-radius: var(--r-1); padding: 26px 24px 30px; box-shadow: 0 2px 14px rgba(0, 0, 0, .12); border-top: 5px solid var(--c-books); }
+.book-leaf { max-width: 760px; margin: 0 auto; padding: 10px 0 24px; }
 .book-leaf-date { font-family: var(--font-book); font-size: var(--fs-2); letter-spacing: .08em; text-transform: uppercase; color: var(--c-books); text-align: center; }
 .book-leaf-title { font-family: var(--font-book); font-size: var(--fs-7); line-height: 1.3; text-align: center; margin: 6px 0 4px; color: var(--ink); }
-.book-leaf-ur { font-family: var(--font-ur); font-size: var(--fs-7); line-height: 2.1; text-align: center; }
+.book-leaf-ur { font-family: var(--font-ur); font-weight: 700; font-size: 28px; line-height: 2; text-align: center; }
 .book-leaf-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 14px 0 6px; }
-.book-lang { display: inline-flex; gap: 6px; }
 .book-lang-only { font-size: var(--fs-1); color: var(--ink-soft); }
 .btn.book-listen { background-color: var(--rec); color: var(--rec-ink); }
 .btn.book-listen.playing { outline: 3px solid var(--c-books); outline-offset: 2px; }
-.book-leaf-text { font-size: var(--fs-6); margin-top: 18px; }
-.book-leaf-text.reading-text-latin { font-size: var(--fs-5); }
-.book-leaf-end { text-align: center; font-size: var(--fs-7); color: var(--c-books); margin: 22px 0 8px; }
-.btn.book-report { display: block; margin: 0 auto; font-size: var(--fs-1); min-height: 38px; }
+.book-leaf-text { margin-top: 20px; }
+.book-leaf-end { text-align: center; font-size: var(--fs-7); color: var(--gold); margin: 26px 0 10px; }
+.btn.book-report { display: block; margin: 0 auto; font-size: var(--fs-1); min-height: 44px; }
 @media (max-width: 600px) {
-  .book-leaf { padding: 18px 14px 22px; border-radius: 0; }
   .book-head { justify-content: center; }
-  .book-cover-big { width: 180px; }
-  .book-leaf-text { font-size: var(--fs-5); }
+  /* On a phone: two books side by side; on a book's page the cover stands beside the titles, the rest goes under both. */
+  .book-shelf { --gap: 16px; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 32px var(--gap); }
+  .book-shelf > .book-cover { padding: 8px; }
+  .book-shelf .book-cover-frame { padding: 10px 4px 10px 8px; gap: 6px; }
+  .book-head { display: grid; grid-template-columns: min(124px, 38%) minmax(0, 1fr); align-items: start; gap: 10px 16px; }
+  .book-head-text { display: contents; }
+  .book-head > .book-cover-big { grid-row: 1 / span 4; width: 100%; padding: 7px; align-self: start; }
+  .book-cover-big .book-cover-frame { padding: 8px 2px 8px 6px; gap: 4px; }
+  .book-head-text > .book-title, .book-head-text > .book-title-ur, .book-head-text > .book-title-it, .book-head-text > .book-facts { grid-column: 2; }
+  .book-head-text > .book-about, .book-head-text > .btn-row, .book-head-text > .btn, .book-head-text > .fp-bookmark-note, .book-head-text > .empty-msg { grid-column: 1 / -1; }
+  .panel .book-title { font-size: var(--fs-7); line-height: 1.2; overflow-wrap: anywhere; }
 }
 /* The Library's way to the book. */
 .book-strip { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; padding: 12px 16px; font: inherit; text-align: left; cursor: pointer; color: var(--leather-ink); border: 0; border-radius: var(--r-2);
@@ -925,12 +965,9 @@ details.profile-section > div > h3:first-child, details.profile-section .btn-row
 
 
 /* The title's size follows its length (js/books.js coverHtml): short, medium, long. */
-.book-cover-title-s { font-size: var(--fs-8); }
-.book-cover-title-m { font-size: var(--fs-6); }
-.book-cover-title-l { font-size: var(--fs-6); line-height: 1.15; }
-.book-cover-big .book-cover-title-s { font-size: var(--fs-8); }
-.book-cover-big .book-cover-title-m { font-size: var(--fs-7); }
-.book-cover-big .book-cover-title-l { font-size: var(--fs-7); }
+.book-cover-title-s { font-size: 31px; font-size: 17.5cqw; }
+.book-cover-title-m { font-size: 23px; font-size: 13cqw; }
+.book-cover-title-l { font-size: 22px; font-size: 12.5cqw; }
 /* Word of Life (2026-11-24): the verse large in a gold frame before the commentary. */
 .book-verse { margin: 18px auto 6px; max-width: 40em; padding: 16px 20px; border: 2px solid var(--leather-gold); border-radius: var(--r-2); background: var(--accent-soft); font-size: var(--fs-7); line-height: 2; text-align: center; font-weight: 600; }
 .book-verse[lang="ur"] { font-family: var(--font-ur); font-weight: 400; font-size: var(--fs-7); line-height: 2.2; }
@@ -1256,12 +1293,10 @@ body.at-desk .toast-notification { display: none; }
 /* Whole books (192): the two rows of the shelf, the Urdu title, the chapter lines and marking them. */
 .book-shelf-name { margin: 18px 0 8px; font-size: var(--fs-4); color: var(--ink-soft); }
 .book-shelf-name:first-of-type { margin-top: 4px; }
-.book-cover-ur { font-family: var(--font-ur); font-size: var(--fs-2); line-height: 2; margin-top: 4px; }
-.book-title-ur { font-family: var(--font-ur); font-size: var(--fs-6); line-height: 2.1; margin: -4px 0 6px; }
-.book-title-it { font-family: var(--font-book); font-style: italic; font-size: var(--fs-4); color: var(--ink-soft); margin: 0 0 8px; }
-.book-cover-it { font-family: var(--font-book); font-style: italic; font-size: var(--fs-1); line-height: 1.3; margin-top: 2px; opacity: .9; }
-.book-cover-big .book-cover-it { font-size: var(--fs-2); }
-.book-cover-big .book-cover-ur { font-size: var(--fs-4); }
+.book-cover-ur { font-family: var(--font-ur); font-size: 14px; font-size: clamp(14px, 9.6cqw, 20px); line-height: 2; margin-top: 2px; }
+.book-title-ur { font-family: var(--font-ur); font-weight: 700; font-size: var(--fs-7); line-height: 2; margin: -4px 0 0; justify-self: start; }
+.book-title-it { font-family: var(--font-book); font-style: italic; font-size: var(--fs-4); color: var(--ink-soft); margin: 0; }
+.book-cover-it { font-family: var(--font-book); font-style: italic; font-size: 13px; font-size: clamp(13px, 8.4cqw, 16px); line-height: 1.3; opacity: .92; }
 .bk-chapter { display: block; font-weight: 700; font-size: 1.15em; margin: .6em 0 .3em; color: var(--sec, var(--accent)); }
 .bk-marking .bk-line, .bk-marking .bk-chapter { cursor: pointer; border-radius: 4px; }
 .bk-marking .bk-line:hover, .bk-marking .bk-line:focus { background: var(--accent-soft); outline: 1px dashed var(--line); }

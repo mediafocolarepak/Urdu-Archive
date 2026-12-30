@@ -2,7 +2,7 @@
 // <div id="doc-detail"> to render into). Only this module and core.js know about the
 // `documents` table's full field set.
 
-import { ico } from './icons.js?v=20261230213100';
+import { ico } from './icons.js?v=20261230221119';
 import { quiet,
   sb, State, esc, today, labelOf, optionsHtml, canWrite, canCatalogue, asArchiveFile, canDelete, isCoordinator, isAdmin, docTitlesHtml, URDU_SCRIPT, docDateLabel, titleTrio,
   computeFileName, uniqueFileName, withStatus, BUCKET, downloadFromGDrive,
@@ -11,9 +11,10 @@ import { quiet,
   openFormationPostPopup, canReviewApplications, openTranslatePopup, nextDocumentId, logEntriesHtml,
   ACCESS_LEVELS, canManageReserved, HIDDEN_DOC_STATUSES, isMediaLinkOk, audioFileUrl, DRIVE_AUDIO_PREFIX, mountAudioPlayer, eraseMyAudioFiles,
   textDir, readerChoices, confirmPopup, promptPopup
-} from './core.js?v=20261230213100';
-import { openBookPopup, fillDocBooks } from './books.js?v=20261230213100';
-import { recordText } from './readings.js?v=20261230213100';
+} from './core.js?v=20261230221119';
+import { openBookPopup, fillDocBooks } from './books.js?v=20261230221119';
+import { recordText } from './readings.js?v=20261230221119';
+import { READING_MODES, loadReadingPrefs, saveReadingPrefs, readBtn, sizeBtns, wireSizeBtns } from './readingprefs.js?v=20261230221119';
 
 function favLabel(docId) { return State.myFavorites.has(docId) ? '★ Saved ✓' : '☆ Save'; }
 
@@ -122,16 +123,10 @@ function openOriginalTextPopup(doc, originalText) {
 // "Read (large print)" (owner's request 2026-10-27: many members, especially older ones, struggle
 // to read the text at normal size). A full-screen reading view of the same document_texts body, with
 // big type, generous line spacing and a three-way contrast choice, none of which needs the user to
-// pinch-zoom. The size and contrast are remembered per device (localStorage, in try/catch: the view
-// works without it). Read-only - editing and copying stay in "Open editable text".
-const READING_SIZES = [18, 22, 26, 32, 40, 48];
-const READING_MODES = ['normal', 'dark', 'light'];
+// pinch-zoom. The size and contrast are remembered per device (readingprefs.js). Read-only - editing and
+// copying stay in "Open editable text". Since phase 4 of the restyling the text begins at the top and the
+// commands are in one bar at the bottom, each with its name.
 const READING_MODE_LABELS = { normal: 'Colours: app', dark: 'Colours: white on black', light: 'Colours: black on white' };
-function loadReadingPrefs() {
-  try { const p = JSON.parse(localStorage.getItem('readingPrefs') || '{}'); return { size: READING_SIZES.includes(p.size) ? p.size : 26, mode: READING_MODES.includes(p.mode) ? p.mode : 'normal' }; }
-  catch { return { size: 26, mode: 'normal' }; }
-}
-function saveReadingPrefs(prefs) { try { localStorage.setItem('readingPrefs', JSON.stringify(prefs)); } catch { /* private mode: not remembered */ } }
 
 // extra.versions (optional): [{ label, doc, text }] - the same text in other languages, shown as buttons in the toolbar;
 // a version whose text is null is loaded when it is first chosen. extra.audio (optional): the Urdu recording of the
@@ -147,7 +142,8 @@ async function recordingState(documentId) {
     return data && RECORD_STATES.includes(data.state) ? data : null;
   } catch { return null; }
 }
-const recordLabel = s => (s.state === 'rerecord' ? ico('mic') + ' Record again' : ico('mic') + ' Record reading');
+const recordWords = s => (s.state === 'rerecord' ? 'Record again' : 'Record reading');
+const recordLabel = s => ico('mic') + ' ' + recordWords(s);
 async function fillRecordSlot(slot, documentId) {
   const s = await recordingState(documentId);
   if (!s || !slot.isConnected) return;
@@ -165,55 +161,60 @@ export function openReadingView(doc, text, extra = {}) {
   view.setAttribute('role', 'dialog');
   view.setAttribute('aria-label', 'Reading view');
   view.innerHTML = `
-    <div class="reading-toolbar">
-      <button class="btn secondary" id="rv-smaller" aria-label="Smaller text">A&minus;</button>
-      <button class="btn secondary" id="rv-bigger" aria-label="Bigger text">A+</button>
-      <button class="btn secondary" id="rv-mode"></button>
-      ${versions.length > 1 ? versions.map((v, i) => `<button class="btn${i ? ' secondary' : ''}" data-rv-version="${i}">${esc(v.label)}</button>`).join('') : ''}
-      ${extra.audio ? '<button class="btn secondary" id="rv-listen">' + ico('sound') + ' Listen</button>' : ''}
-      <span id="rv-record-slot" style="display:contents;"></span>
-      <button class="btn" id="rv-close">Close</button>
+    <div class="reading-top">
+      <button type="button" class="btn secondary back-btn" id="rv-close">&lsaquo; Close</button>
+      ${versions.length > 1 ? `<div class="reading-langs" role="group" aria-label="Language">${versions.map((v, i) => `<button type="button" data-rv-version="${i}" aria-pressed="${!i}">${esc(v.label)}</button>`).join('')}</div>` : ''}
     </div>
-    <div id="rv-player" style="display:none;padding:8px 14px;"></div>
-    <div class="reading-body" id="rv-scroll">
-      <div class="reading-title" id="rv-title-en">${esc(doc.en_title)}</div>
-      <div class="reading-title" id="rv-title-ur" dir="rtl" ${doc.ur_title ? '' : 'style="display:none;"'}>${esc(doc.ur_title || '')}</div>
+    <div class="reading-body" id="rv-scroll" tabindex="0">
+      <div class="reading-head">
+        <div class="reading-title" id="rv-title-en">${esc(doc.en_title)}</div>
+        <div class="reading-title-ur" id="rv-title-ur" dir="rtl" lang="ur" ${doc.ur_title ? '' : 'hidden'}>${esc(doc.ur_title || '')}</div>
+      </div>
       <div id="rv-text" class="reading-text${doc.language && doc.language !== 'URD' ? ' reading-text-latin' : ''}" dir="${textDir(text.body, doc.language)}">${esc(text.body)}</div>
+    </div>
+    <div id="rv-player" class="reading-player" hidden></div>
+    <div class="read-bar">
+      ${sizeBtns('rv')}
+      ${readBtn('rv-mode', ico('contrast'), 'Colours')}
+      ${extra.audio ? readBtn('rv-listen', ico('sound'), 'Listen', 'aria-expanded="false"') : ''}
+      <span id="rv-record-slot" style="display:contents;"></span>
     </div>`;
   document.body.appendChild(view);
   const textEl = document.getElementById('rv-text');
-  const apply = () => {
+  const scroller = document.getElementById('rv-scroll');
+  const showMode = () => {
     view.dataset.mode = prefs.mode;
-    textEl.style.fontSize = prefs.size + 'px';
-    document.getElementById('rv-mode').textContent = READING_MODE_LABELS[prefs.mode];
-    document.getElementById('rv-smaller').disabled = prefs.size === READING_SIZES[0];
-    document.getElementById('rv-bigger').disabled = prefs.size === READING_SIZES[READING_SIZES.length - 1];
-    saveReadingPrefs(prefs);
+    const btn = document.getElementById('rv-mode');
+    btn.title = READING_MODE_LABELS[prefs.mode];
+    btn.setAttribute('aria-label', READING_MODE_LABELS[prefs.mode]);
   };
   const close = () => { view.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   document.getElementById('rv-close').addEventListener('click', close);
-  document.getElementById('rv-smaller').addEventListener('click', () => { prefs.size = READING_SIZES[Math.max(0, READING_SIZES.indexOf(prefs.size) - 1)]; apply(); });
-  document.getElementById('rv-bigger').addEventListener('click', () => { prefs.size = READING_SIZES[Math.min(READING_SIZES.length - 1, READING_SIZES.indexOf(prefs.size) + 1)]; apply(); });
-  document.getElementById('rv-mode').addEventListener('click', () => { prefs.mode = READING_MODES[(READING_MODES.indexOf(prefs.mode) + 1) % READING_MODES.length]; apply(); });
-  apply();
+  document.getElementById('rv-mode').addEventListener('click', () => { prefs.mode = READING_MODES[(READING_MODES.indexOf(prefs.mode) + 1) % READING_MODES.length]; showMode(); saveReadingPrefs(prefs); });
+  showMode();
+  wireSizeBtns('rv', view, scroller, prefs);
+  scroller.focus({ preventScroll: true }); // the arrows and the space bar move the text at once
 
   // The other languages, and Listen (the Urdu recording) while the Urdu text is on screen.
   const listenBtn = document.getElementById('rv-listen');
   const playerEl = document.getElementById('rv-player');
+  const closePlayer = () => { playerEl.innerHTML = ''; playerEl.hidden = true; listenBtn?.setAttribute('aria-expanded', 'false'); };
   const refreshListen = shownDoc => {
     if (!listenBtn) return;
     const urdu = !shownDoc.language || shownDoc.language === 'URD';
     listenBtn.style.display = urdu ? '' : 'none';
-    if (!urdu) { playerEl.innerHTML = ''; playerEl.style.display = 'none'; }
+    if (!urdu) closePlayer();
   };
   listenBtn?.addEventListener('click', () => {
-    if (playerEl.style.display !== 'none') { playerEl.innerHTML = ''; playerEl.style.display = 'none'; return; }
-    playerEl.style.display = '';
+    if (!playerEl.hidden) { closePlayer(); return; }
+    playerEl.hidden = false;
+    listenBtn.setAttribute('aria-expanded', 'true');
     playerEl.innerHTML = '<div></div>';
     mountAudioPlayer(playerEl.firstElementChild, extra.audio, true);
-  });  const showVersion = async i => {
+  });
+  const showVersion = async i => {
     const v = versions[i];
     if (!v.text) {
       try {
@@ -222,17 +223,17 @@ export function openReadingView(doc, text, extra = {}) {
       } catch { /* said below */ }
       if (!v.text?.body) { alert('This text could not be opened. Please try again.'); return; }
     }
-    view.querySelectorAll('[data-rv-version]').forEach(b => b.classList.toggle('secondary', Number(b.dataset.rvVersion) !== i));
+    view.querySelectorAll('[data-rv-version]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.rvVersion) === i)));
     const latin = v.doc.language && v.doc.language !== 'URD';
     const enTitle = v.doc.language === 'ITA' ? (v.doc.it_title || v.doc.en_title) : v.doc.en_title;
     document.getElementById('rv-title-en').textContent = enTitle || '';
     const urEl = document.getElementById('rv-title-ur');
     urEl.textContent = v.doc.ur_title || '';
-    urEl.style.display = v.doc.ur_title && !latin ? '' : 'none';
+    urEl.hidden = !v.doc.ur_title || !!latin;
     textEl.textContent = v.text.body;
     textEl.dir = textDir(v.text.body, v.doc.language);
     textEl.classList.toggle('reading-text-latin', !!latin);
-    document.getElementById('rv-scroll').scrollTop = 0;
+    scroller.scrollTop = 0;
     refreshListen(v.doc);
     offerRecording(v.doc);
   };
@@ -247,7 +248,7 @@ export function openReadingView(doc, text, extra = {}) {
     const mine = ++asked;
     const s = await recordingState(shownDoc && shownDoc.document_id);
     if (!s || mine !== asked || !slot.isConnected) return;
-    slot.innerHTML = `<button class="btn secondary" id="rv-record">${recordLabel(s)}</button>`;
+    slot.innerHTML = readBtn('rv-record', ico('mic'), recordWords(s));
     slot.firstElementChild.addEventListener('click', () => { close(); recordText(shownDoc.document_id); });
   }
   offerRecording(doc);
@@ -581,8 +582,9 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
   fillDocBooks(document.getElementById('doc-in-book'), doc.document_id).catch(() => {});
   document.getElementById('doc-add-book')?.addEventListener('click', () => openBookPopup(doc).catch(e => alert(e.message)));
   if (canEdit) {
-    document.getElementById('doc-open-editor').addEventListener('click', () => openFullScreenEditor(doc.document_id));
-    document.getElementById('doc-create-task').addEventListener('click', () => openCreateTaskPopup(doc, () => refreshDocTasksList(doc)));
+    // Not on the card as Home shows it (quiet): without the ?. the rest of the card stayed without its buttons.
+    document.getElementById('doc-open-editor')?.addEventListener('click', () => openFullScreenEditor(doc.document_id));
+    document.getElementById('doc-create-task')?.addEventListener('click', () => openCreateTaskPopup(doc, () => refreshDocTasksList(doc)));
     refreshDocTasksList(doc);
   }
   if (doc.storage_path) {
