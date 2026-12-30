@@ -24,6 +24,142 @@ const DEFAULT_OPTIONS = {
   correctYearSign: true,
 };
 
+// ---------- Reading the file as InPage wrote it ----------
+// An .inp file is an OLE compound file: a small disk inside a file, cut into sectors. The text is in the stream
+// "InPage100", and its sectors are often not one after the other; the free sectors still hold older versions of the
+// text. Reading the bytes in the order of the file therefore stopped half way, or gave an old version, or the same
+// text twice (239 of 1939 files, checked 2026-12-30). The table of the sectors (FAT) says which one comes next.
+const OLE_SIGNATURE = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+const LAST_SECTOR = 0xFFFFFFFA; // from here up a number is a sign (free, end of chain...), not a sector
+
+// The bytes of one stream of a compound file; null when the file is not one, is damaged, or has no such stream.
+export function oleStream(b, wanted) {
+  if (b.length < 512 || OLE_SIGNATURE.some((v, i) => b[i] !== v)) return null;
+  const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const u32 = p => view.getUint32(p, true);
+  const shift = view.getUint16(30, true), miniShift = view.getUint16(32, true);
+  if (shift < 9 || shift > 12 || miniShift >= shift) return null;
+  const size = 1 << shift, miniSize = 1 << miniShift, perSector = size / 4;
+  const at = n => (n + 1) * size;
+  const inFile = n => n < LAST_SECTOR && at(n) < b.length;
+
+  // Which sectors hold the FAT: the first 109 are listed in the header, the others in a chain of their own.
+  const fatSectors = [];
+  for (let i = 0; i < 109; i++) if (inFile(u32(76 + 4 * i))) fatSectors.push(u32(76 + 4 * i));
+  const seenLists = new Set();
+  for (let n = u32(68); inFile(n) && at(n) + size <= b.length && !seenLists.has(n); n = u32(at(n) + size - 4)) {
+    seenLists.add(n);
+    for (let i = 0; i < perSector - 1; i++) if (inFile(u32(at(n) + 4 * i))) fatSectors.push(u32(at(n) + 4 * i));
+  }
+  const next = n => {
+    const sector = fatSectors[Math.floor(n / perSector)];
+    const p = sector === undefined ? b.length : at(sector) + 4 * (n % perSector);
+    return p + 4 <= b.length ? u32(p) : 0xFFFFFFFF;
+  };
+  const readChain = first => {
+    const parts = [], seen = new Set();
+    for (let n = first; inFile(n) && !seen.has(n); n = next(n)) { seen.add(n); parts.push(b.subarray(at(n), at(n) + size)); }
+    return joinBytes(parts);
+  };
+
+  const dir = readChain(u32(48));
+  const dirView = new DataView(dir.buffer);
+  const entries = [];
+  for (let p = 0; p + 128 <= dir.length; p += 128) {
+    const chars = Math.min(31, Math.max(0, dirView.getUint16(p + 64, true) / 2 - 1));
+    let name = '';
+    for (let i = 0; i < chars; i++) name += String.fromCharCode(dirView.getUint16(p + 2 * i, true));
+    entries.push({ name, type: dir[p + 66], start: dirView.getUint32(p + 116, true), size: dirView.getUint32(p + 120, true) });
+  }
+  const entry = entries.find(e => e.type === 2 && e.name === wanted);
+  if (!entry) return null;
+
+  let data;
+  if (entry.size >= u32(56)) data = readChain(entry.start);
+  else { // a short stream: small sectors kept inside the stream of the root, with a table of their own
+    const root = entries.find(e => e.type === 5);
+    if (!root) return null;
+    const mini = readChain(root.start), table = readChain(u32(60)), tableView = new DataView(table.buffer);
+    const parts = [], seen = new Set();
+    for (let n = entry.start; n < LAST_SECTOR && !seen.has(n) && 4 * n + 4 <= table.length; n = tableView.getUint32(4 * n, true)) {
+      seen.add(n);
+      parts.push(mini.subarray(n * miniSize, (n + 1) * miniSize));
+    }
+    data = joinBytes(parts);
+  }
+  return data.length < entry.size ? null : data.subarray(0, entry.size); // shorter than declared: a damaged file
+}
+function joinBytes(parts) {
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { all.set(p, at); at += p.length; }
+  return all;
+}
+
+// Inside the stream the text is a list of frames, and a frame is a list of paragraphs:
+//   paragraph = its length (4 bytes), then that many bytes, the last one 0D
+//   end of a frame = 4 zeros and one more byte (0 or 1);  end of the text = FF FF FF FF after the last frame
+// Walking backwards marks every place from which paragraph after paragraph leads exactly to the end; the text begins
+// at the first of them. Checked on 1939 files: one such place in 1937, always after 16 zeros; in the other two none.
+// Returns the frames as lists of [from, to] (without the 0D), or null when the stream is not made like this.
+const FIELD_CODES = new Set([2, 3, 5, 7, 8]); // page number and the like: InPage writes them in the text as one byte
+function textFrames(b) {
+  const isEnd = p => b[p] === 255 && b[p + 1] === 255 && b[p + 2] === 255 && b[p + 3] === 255;
+  const closesFrame = p => !b[p] && !b[p + 1] && !b[p + 2] && !b[p + 3] && b[p + 4] <= 1;
+  const lengthAt = p => b[p] + b[p + 1] * 0x100 + b[p + 2] * 0x10000 + b[p + 3] * 0x1000000;
+  const isText = (from, to) => {
+    for (let i = from; i < to; i++) {
+      if (b[i] === 4) { if (++i >= to) return false; } else if (b[i] < 0x20 && b[i] !== 9 && !FIELD_CODES.has(b[i])) return false;
+    }
+    return true;
+  };
+  const leads = new Uint8Array(b.length + 9);
+  for (let p = b.length - 10; p >= 0; p--) {
+    const length = lengthAt(p), after = p + 4 + length;
+    if (length < 1 || after + 4 > b.length || b[after - 1] !== 13) continue;
+    const goesOn = leads[after] || (closesFrame(after) && (leads[after + 5] || isEnd(after + 5)));
+    if (goesOn && isText(p + 4, after - 1)) leads[p] = 1;
+  }
+  let p = leads.indexOf(1);
+  if (p === -1) return null;
+  const frames = [[]];
+  for (;;) {
+    const after = p + 4 + lengthAt(p);
+    frames[frames.length - 1].push([p + 4, after - 1]);
+    if (leads[after]) { p = after; continue; }
+    p = after + 5;
+    if (isEnd(p)) return frames;
+    frames.push([]);
+  }
+}
+// The frames one after the other, in the bytes the table below decodes (0D and 4 bytes = a new line). Empty frames are
+// left out (also a page header with nothing but "( )" around the number), and so is a frame equal to one before it:
+// a leaflet printed twice on the same sheet is one text.
+const hasWords = bytes => bytes.some((v, i) => (bytes[i - 1] === 4 ? v > 0x80 && v < 0xDA : (v > 0x2F && v < 0x3A) || (v > 0x40 && v < 0x5B) || (v > 0x60 && v < 0x7B)));
+function joinFrames(b, frames) {
+  const NEW_LINE = [13, 1, 0, 0, 0], out = [], seen = new Set();
+  for (const frame of frames) {
+    const bytes = [];
+    frame.forEach(([from, to], i) => {
+      if (i) bytes.push(...NEW_LINE);
+      for (let k = from; k < to; k++) {
+        if (b[k] === 4) bytes.push(b[k], b[++k]);
+        else if (!FIELD_CODES.has(b[k])) bytes.push(b[k]);
+      }
+    });
+    const signs = bytes.filter(v => v > 0x20).join();
+    if (!hasWords(bytes) || seen.has(signs)) continue;
+    seen.add(signs);
+    if (out.length) out.push(NEW_LINE, NEW_LINE);
+    out.push(bytes);
+  }
+  return joinBytes(out.map(x => Uint8Array.from(x)));
+}
+
+// ---------- Reading by markers, only for what is not a whole InPage file ----------
+// Until 2026-12-30 every file was read this way, on its raw bytes in the order of the disk. See above why
+// that gave half a text. It stays for the files that are not compound files, or are damaged.
+
 // Returns the raw offset of the marker itself (not +14) so it can also be used to look
 // for a SECOND occurrence later in the file — see findEndPosition below.
 function findStartMarker(b, from) {
@@ -88,10 +224,18 @@ function toHexPairs(bytes, start, length) {
 // Decodes the raw bytes of an .inp file into Unicode Urdu/Arabic text.
 export function inPageBytesToUnicode(bytes, opts) {
   const o = { ...DEFAULT_OPTIONS, ...opts };
-  const startP = findStartPosition(bytes);
-  if (startP === -1) throw new Error('This does not look like a valid InPage (.inp) file — content marker not found.');
-  const endP = findEndPosition(bytes, startP);
-  let out = toHexPairs(bytes, startP, endP - startP);
+  const stream = oleStream(bytes, 'InPage100');
+  const frames = stream && textFrames(stream);
+  let out;
+  if (frames) {
+    const story = joinFrames(stream, frames);
+    out = toHexPairs(story, 0, story.length);
+  } else {
+    const startP = findStartPosition(bytes);
+    if (startP === -1) throw new Error('This does not look like a valid InPage (.inp) file — content marker not found.');
+    const endP = findEndPosition(bytes, startP);
+    out = toHexPairs(bytes, startP, endP - startP);
+  }
 
   const CR = String.fromCharCode(13) + String.fromCharCode(10);
   out = out.replace(/-0D-[^-]+-[^-]+-[^-]+-[^-]+[^-]/g, CR);
@@ -274,14 +418,16 @@ export function inPageBytesToUnicode(bytes, opts) {
     const idx = out.indexOf(marker);
     if (idx !== -1 && (junkAt === -1 || idx < junkAt)) junkAt = idx;
   }
-  if (junkAt !== -1) out = out.slice(0, junkAt);
+  // (A text read frame by frame has no preamble in it: there these words can only be somebody's own.)
+  if (junkAt !== -1 && !frames) out = out.slice(0, junkAt);
   // Safety net #2: by this point every valid InPage byte has been replaced by a real
   // character. A run of 3+ still-literal "-XX" hex pairs can only be un-decodable binary
   // that slipped past the marker search (e.g. leftover layout records) - strip it rather
   // than let it leak into the Word/PDF output. A lone "-XX" is left alone since a genuine
   // "-" (from -04-F5) followed by ordinary characters that happen to look like hex digits
   // is possible; three in a row from real text is not.
-  out = out.replace(/(-[0-9A-F]{2}){3,}/g, '');
+  // Read frame by frame, only bytes from 7F up can be left over: there "CH-28-12-95" is a date somebody typed.
+  out = out.replace(frames ? /(-(7F|[89A-F][0-9A-F])){3,}/g : /(-[0-9A-F]{2}){3,}/g, '');
   // Safety net #3: per-line plausibility filter, ported from the companion desktop
   // converter's TextCleaner.cs (validated on ~1200 real archive files). Binary noise that
   // survives nets #1/#2 by coincidentally mapping through the same character table as
@@ -301,7 +447,10 @@ export function inPageBytesToUnicode(bytes, opts) {
     }
     return (plausible / trimmed.length) >= 0.85;
   }
-  out = out.split('\r\n').filter(isPlausibleLine).join('\r\n');
+  // Read frame by frame there is no noise to look for, and this filter took away true short lines, a few words between
+  // InPage's own quotes (244 files): there only the lines of ornaments go, as they always did.
+  const isWritten = line => !line.trim() || /[\p{L}\p{N}]/u.test(line);
+  out = out.split('\r\n').filter(frames ? isWritten : isPlausibleLine).join('\r\n');
   return out;
 }
 
