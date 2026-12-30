@@ -7,7 +7,7 @@
   --accent: #7a5230;
   --accent-ink: #ffffff;
   --accent-soft: #efe3d0;
-  --danger: #a13a2e;
+  --danger: #a13a2e; --link: #1b4fa8;
   --shadow: 0 1px 3px rgba(43,38,32,0.12);
   --c-start: #955600; --c-library: #3B6B38; --c-myspace: #38489A; --c-share: #7A3868; --c-formation: #1D6A70; --sec-ink: #ffffff;
   --c-boards: #9A3B2F; --c-readings: #6B4FA0; --c-report: #7A5F12; --c-profile: #4A5A6A; --c-books: #1F4E79;
@@ -23,7 +23,7 @@
     --accent: #c99a5f;
     --accent-ink: #201a10;
     --accent-soft: #34291a;
-    --danger: #e07a68;
+    --danger: #e07a68; --link: #9ec5ee;
     --shadow: 0 1px 3px rgba(0,0,0,0.4);
     --c-start: #E9AB3C; --c-library: #8FC487; --c-myspace: #A3B2F2; --c-share: #DA9DCB; --c-formation: #7ECBCB; --sec-ink: #1a150d;
     --c-boards: #F0A091; --c-readings: #C4B0F0; --c-report: #E0C56A; --c-profile: #AEBBC8; --c-books: #9EC5EE;
@@ -33,7 +33,7 @@
 :root[data-theme="dark"] {
   --bg: #1c1a17; --panel: #262320; --ink: #eee7da; --ink-soft: #a89d8b;
   --line: #3c372f; --accent: #c99a5f; --accent-ink: #201a10; --accent-soft: #34291a;
-  --danger: #e07a68; --shadow: 0 1px 3px rgba(0,0,0,0.4);
+  --danger: #e07a68; --link: #9ec5ee; --shadow: 0 1px 3px rgba(0,0,0,0.4);
   --c-start: #E9AB3C; --c-library: #8FC487; --c-myspace: #A3B2F2; --c-share: #DA9DCB; --c-formation: #7ECBCB; --sec-ink: #1a150d;
   --c-boards: #F0A091; --c-readings: #C4B0F0; --c-report: #E0C56A; --c-profile: #AEBBC8; --c-books: #9EC5EE;
   --c-work: #EBC77A; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
@@ -41,7 +41,7 @@
 :root[data-theme="light"] {
   --bg: #f4f1ea; --panel: #ffffff; --ink: #2b2620; --ink-soft: #6b6255;
   --line: #d8d0c0; --accent: #7a5230; --accent-ink: #ffffff; --accent-soft: #efe3d0;
-  --danger: #a13a2e; --shadow: 0 1px 3px rgba(43,38,32,0.12);
+  --danger: #a13a2e; --link: #1b4fa8; --shadow: 0 1px 3px rgba(43,38,32,0.12);
   --c-start: #955600; --c-library: #3B6B38; --c-myspace: #38489A; --c-share: #7A3868; --c-formation: #1D6A70; --sec-ink: #ffffff;
   --c-boards: #9A3B2F; --c-readings: #6B4FA0; --c-report: #7A5F12; --c-profile: #4A5A6A; --c-books: #1F4E79;
   --c-work: #866514; --c-dept: #0B6E99; --st-red: #A13A2E; --st-amber: #8A5A00; --st-blue: #2457A6; --st-violet: #6B4FA0; --st-green: #2F6B3A; --st-grey: #5E5A54;
@@ -62,6 +62,11 @@
 #doc-text-popup-body { font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif; }
 
 * { box-sizing: border-box; }
+/* A button does not take the font of the page by itself: without this line every button was drawn in Arial (2026-12-30). */
+button { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+/* Links: the browser's own blue cannot be read on the dark theme (2026-12-30). */
+a { color: var(--link); }
+.chat-bubble.from-user a, .chat-bubble.from-me a { color: inherit; }
 body {
   margin: 0;
   font-family: "Segoe UI", Tahoma, Arial, sans-serif;
@@ -266,6 +271,7 @@ table.grid tbody tr.selected { background: var(--accent-soft); font-weight: 600;
 .doc-card-open:hover, .doc-card-open:focus-visible { border-color: var(--sec, var(--accent)); }
 .doc-card.selected .doc-card-open { background: var(--accent-soft); }
 .doc-card-num { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.doc-card-lang { display: inline-block; margin-left: 8px; padding: 0 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--accent-soft); color: var(--ink); }
 .doc-card-en { font-size: 18px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; margin-top: 2px; }
 .doc-card-ur { font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif; font-size: 21px; line-height: 2.1; text-align: right; overflow-wrap: anywhere; }
 .doc-card-facts { font-size: 15px; color: var(--ink-soft); margin-top: 2px; }
@@ -284,8 +290,11 @@ table.grid tbody tr.selected { background: var(--accent-soft); font-weight: 600;
 .searchbar input { flex: 1 1 220px; font-size: 17px; min-height: 48px; }
 .searchbar .btn { min-height: 48px; font-size: 16px; }
 @media (max-width: 700px) { .searchbar input { flex-basis: 100%; } .searchbar .btn { flex: 1 1 auto; } }
-.dash-media-choice { margin-top: 0; }
-.dash-media-choice .btn { flex: 1 1 0; min-height: 48px; font-size: 16px; }
+.dash-media-choice, .dash-lang-choice { margin-top: 0; }
+.dash-media-choice .btn, .dash-lang-choice .btn { flex: 1 1 0; min-height: 48px; font-size: 16px; }
+/* On a wide screen the two choices share one row, so the list starts higher (2026-12-30). */
+@media (min-width: 900px) { .dash-choices { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; } }
+.dash-row-lang { font-size: 13px; color: var(--ink-soft); }
 #dash-cards .dash-card { cursor: default; }
 #dash-cards .dash-card:hover { background: none; }
 #dash-cards .dash-card.selected { background: var(--accent-soft); }
@@ -466,6 +475,12 @@ td.sibling-title.doc-title-ur { font-size: 1.05em; line-height: 2; }
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
   box-shadow: var(--shadow); padding: 12px 14px; z-index: 1100;
 }
+/* One notice at a time (2026-12-30): none while a window waits for an answer, and the next one when the first is closed.
+   The notices of the work are already hidden in Home and My work (below), so they don't hold back the others there. */
+.overlay-backdrop ~ .toast-notification { display: none; }
+body:has(> .overlay-backdrop) .toast-notification { display: none; }
+.toast-notification:not(.work-toast) ~ .toast-notification,
+body:not(.is-operator):not(.is-leader) .toast-notification ~ .toast-notification { display: none; }
 .toast-title { font-weight: 700; color: var(--accent); font-size: 16px; margin-bottom: 4px; }
 .toast-body { font-size: 15px; color: var(--ink); }
 
@@ -480,7 +495,7 @@ td.sibling-title.doc-title-ur { font-size: 1.05em; line-height: 2; }
   .split.split-wide-left > .dash-detail-col { display: none; }
   .split.split-wide-left.detail-open > div:first-child { display: none; }
   .split.split-wide-left.detail-open > .dash-detail-col { display: block; }
-  .split.detail-open .dash-back { display: block; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; }
+  .split.detail-open .dash-back { display: block; position: sticky; top: 0; z-index: 5; background: var(--panel); padding: 8px 0; }
   .split.detail-open .dash-back .btn { padding: 10px 16px; }
 }
 
@@ -1556,3 +1571,7 @@ table.dep-table tbody tr { cursor: default; }
 .consent-ur { white-space: pre-wrap; font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; font-size: 19px; line-height: 2.3; }
 .consent-en { white-space: pre-wrap; line-height: 1.6; }
 .consent-ur-name { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif; font-size: 17px; line-height: 2.2; }
+
+/* The cards of the landing page: the Urdu in Nastaliq, as everywhere (2026-12-30). */
+.landing-card-title-ur { font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif; font-size: 21px; line-height: 2.1; font-weight: 600; }
+.landing-card-ur { font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, Arial, sans-serif; font-size: 18px; line-height: 2.2; margin-top: 2px; white-space: pre-wrap; }

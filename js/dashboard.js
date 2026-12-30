@@ -1,5 +1,5 @@
-import { quiet, sb, State, esc, labelOf, optionsHtml, isAdmin, canWrite, ACCESS_LEVELS, canManageReserved, withStatus, DASH_ROW_LIMIT, DASH_SORTABLE, likeSafe, HIDDEN_DOC_STATUSES, docTitlesHtml, docCardHtml } from './core.js?v=20261201222831';
-import { renderDocDetail, createNewDocument } from './docdetail.js?v=20261201222831';
+import { quiet, sb, State, esc, labelOf, optionsHtml, isAdmin, canWrite, ACCESS_LEVELS, canManageReserved, withStatus, DASH_ROW_LIMIT, DASH_SORTABLE, likeSafe, HIDDEN_DOC_STATUSES, docTitlesHtml, docCardHtml } from './core.js?v=20261230195046';
+import { renderDocDetail, createNewDocument } from './docdetail.js?v=20261230195046';
 
 // The "From the boards" section (84_boards_moderation.sql) was removed on the Owner's request, 2026-11-18: the
 // Library shows only the archive; board posts are in the Boards tab.
@@ -32,17 +32,11 @@ export async function renderDashboardView(main) {
   // Everyone since 2026-11-27 (Owner's decision): it is the Library, also for Admins and Coordinators.
   const heading = 'Library';
 
-  // Plain Users (and Operators, see above) land on the archive filtered to Urdu by default
-  // (the vast majority of what they consult); applied once per session so a manual change to
-  // the filter later isn't silently reset on every dashboard revisit.
-  if (isUser && !State.dashUserDefaultsApplied) {
-    State.dashFilters.language = 'URD';
-    State.dashUserDefaultsApplied = true;
-  }
-
+  // Every language at first (Owner's decision, 2026-12-30). Until then readers started on Urdu, a filter closed under
+  // "More search options": a text that is only in Italian seemed not to exist. Now "All languages" and "Only Urdu" are
+  // two buttons always in sight, for everyone, and each card says its language.
   // Search for readers (Owner's request, 2026-11-23): a large box with a Search button, two large choices (everything,
-  // or what can be heard or watched), and the other options closed under "More search options". Urdu stays the
-  // language chosen at first; it is not counted as a search the reader made.
+  // or what can be heard or watched), and the other options closed under "More search options".
   const media = State.dashFilters.withMedia;
   // Main topic and Source are not offered to readers (Owner's request, 2026-11-23); staff keep them.
   const isReader = State.currentRole === 'user' || quiet();
@@ -57,9 +51,15 @@ export async function renderDashboardView(main) {
         ${isAdmin() ? '<button class="btn" id="dash-new">+ New document</button>' : ''}
         ${canWrite() && !quiet() ? '<button class="btn secondary" id="dash-propose">+ Propose content</button>' : ''}
       </div>
+      <div class="dash-choices">
+      <div class="btn-row dash-lang-choice" role="group" aria-label="Language of the texts">
+        <button type="button" class="btn secondary" data-lang="">All languages</button>
+        <button type="button" class="btn secondary" data-lang="URD">Only Urdu</button>
+      </div>
       <div class="btn-row dash-media-choice" role="group" aria-label="What to show">
         <button class="btn ${media ? 'secondary' : ''}" data-media="all" aria-pressed="${!media}">Everything</button>
         <button class="btn ${media ? '' : 'secondary'}" data-media="media" aria-pressed="${media}">&#128266; To listen or watch</button>
+      </div>
       </div>
       <div class="btn-row dash-search-tools">
         <button type="button" class="btn secondary dash-filters-toggle" id="dash-filters-toggle" aria-expanded="false" aria-controls="dash-filters"><span id="dash-filters-label">More search options</span> <span id="dash-filters-arrow" aria-hidden="true">&#9662;</span></button>
@@ -94,6 +94,7 @@ export async function renderDashboardView(main) {
           <p class="hint dash-scroll-hint" style="margin:4px 0 0;">&larr; Scroll sideways to see more columns &rarr;</p>
           <div class="dash-sort"><label for="dash-sort">Order</label><select id="dash-sort">${DASH_SORT_OPTIONS.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div>
           <div class="dash-cards" id="dash-cards"></div>
+          <p class="hint" id="dash-more" hidden>There are more texts than this list can show. Search for a title or a word to find the others.</p>
         </div>
         <div class="dash-detail-col">
           <div class="dash-back"><button class="btn secondary back-btn" id="dash-back">&lsaquo; Back to list</button></div>
@@ -118,7 +119,7 @@ export async function renderDashboardView(main) {
   document.getElementById('dash-search-id').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); closeFiltersOnPhone(); }
   });
-  document.getElementById('dash-clear-filters').addEventListener('click', () => clearDashSearch(main, isUser));
+  document.getElementById('dash-clear-filters').addEventListener('click', () => clearDashSearch(main));
   document.getElementById('dash-back').addEventListener('click', () => { if (history.state && history.state.dashDetail) history.back(); else closeDocDetailScreen(); });
   window.removeEventListener('popstate', closeDocDetailScreen);
   window.addEventListener('popstate', closeDocDetailScreen);
@@ -148,6 +149,7 @@ export async function renderDashboardView(main) {
     });
     refreshDashGrid();
   }));
+  main.querySelectorAll('.dash-lang-choice [data-lang]').forEach(b => b.addEventListener('click', () => chooseLanguage(b.dataset.lang)));
   if (isAdmin()) document.getElementById('dash-new').addEventListener('click', () => createNewDocument(refreshDashGrid));
   document.getElementById('f-category').addEventListener('change', e => { State.dashFilters.category = e.target.value; refreshDashGrid(); });
   document.getElementById('f-author').addEventListener('change', e => { State.dashFilters.author = e.target.value; refreshDashGrid(); });
@@ -161,7 +163,7 @@ export async function renderDashboardView(main) {
   document.getElementById('f-recipient').addEventListener('change', e => { State.dashFilters.recipient = e.target.value; refreshDashGrid(); });
   document.getElementById('f-source')?.addEventListener('change', e => { State.dashFilters.source = e.target.value; refreshDashGrid(); });
   document.getElementById('f-collection').addEventListener('change', e => { State.dashFilters.collection = e.target.value; refreshDashGrid(); });
-  document.getElementById('f-language').addEventListener('change', e => { State.dashFilters.language = e.target.value; refreshDashGrid(); });
+  document.getElementById('f-language').addEventListener('change', e => chooseLanguage(e.target.value));
   if (isAdmin()) document.getElementById('dash-export-csv').addEventListener('click', exportDashboardCsv);
 
   // Escape hatch so docdetail.js can trigger a grid refresh after save/delete without
@@ -185,7 +187,7 @@ export async function renderDashboardView(main) {
 // .or() as the title/tag ilike below because it reads a different table, so it runs first as a
 // separate query and its document_ids are added as one more branch of that same .or().
 async function buildDashQuery(selectAll) {
-  let q = sb.from('documents').select(selectAll ? '*' : 'document_id,category,author,main_topic,recipient,title,original_title,en_title,ur_title,it_title,it_title_translated,place,ref_date,ref_period,pending_deletion,is_preferred,access_level,work_id,media_type');
+  let q = sb.from('documents').select(selectAll ? '*' : 'document_id,category,author,main_topic,recipient,title,original_title,en_title,ur_title,it_title,it_title_translated,place,ref_date,ref_period,pending_deletion,is_preferred,access_level,work_id,media_type,language');
   const f = State.dashFilters;
   if (f.search && f.search.trim()) {
     const term = f.search.trim();
@@ -239,6 +241,7 @@ async function filterByCollection(rows) {
 // 300px minimum (also style.css) no longer fits.
 const DASH_COL_WIDTHS = { document_id: 6, en_title: 46, author: 10, place: 16, category: 22 };
 
+const SERVER_ROWS = 1000;
 let listScrollY = 0;
 // The page itself never scrolls (#app is a fixed-height column); #main is the scroller.
 const scrollMainTo = y => { const m = document.getElementById('main'); if (m) m.scrollTop = y; };
@@ -252,13 +255,35 @@ const DASH_SORT_OPTIONS = [
 ];
 function dashSortValue() { return `${State.dashSort.col}:${State.dashSort.asc ? 'asc' : 'desc'}`; }
 
-// Empty list: say so plainly, and offer to start again (Owner's request, 2026-11-23).
-function emptyListHtml() {
-  return `<div class="empty-msg"><p style="margin:0 0 12px;">Nothing found. Try another word.</p><button class="btn" id="dash-empty-clear">Clear the search</button></div>`;
+// The language of the texts: from the two buttons at the top or from the list under "More search options", kept the same.
+function chooseLanguage(code) {
+  State.dashFilters.language = code;
+  refreshDashGrid();
 }
-// Back to the list as it is at first: everything, and for readers in Urdu, the language chosen for them.
-function clearDashSearch(main, isUser) {
-  Object.assign(State.dashFilters, { search: '', idSearch: '', category: '', author: '', main_topic: '', workflow_status: '', access_level: '', collection: '', recipient: '', source: '', language: isUser ? 'URD' : '', legacyOnly: false, pendingOnly: false, withMedia: false });
+function showLanguageChosen() {
+  const code = State.dashFilters.language;
+  document.querySelectorAll('.dash-lang-choice [data-lang]').forEach(b => {
+    b.classList.toggle('secondary', b.dataset.lang !== code);
+    b.setAttribute('aria-pressed', String(b.dataset.lang === code));
+  });
+  const list = document.getElementById('f-language');
+  if (list) list.value = code;
+}
+
+// Empty list: say so plainly, and offer to start again (Owner's request, 2026-11-23). With one language chosen the text may
+// be there in another: say that first (2026-12-30).
+function emptyListHtml() {
+  const code = State.dashFilters.language;
+  return `<div class="empty-msg"><p style="margin:0 0 12px;">${code ? `Nothing found in ${esc(labelOf(State.langs, code))}. It may be in another language.` : 'Nothing found. Try another word.'}</p>
+    ${code ? '<button class="btn" data-empty-langs>Look in all languages</button> ' : ''}<button class="btn${code ? ' secondary' : ''}" data-empty-clear>Clear the search</button></div>`;
+}
+function wireEmptyList(box) {
+  box.querySelector('[data-empty-langs]')?.addEventListener('click', () => chooseLanguage(''));
+  box.querySelector('[data-empty-clear]')?.addEventListener('click', () => clearDashSearch(document.getElementById('main')));
+}
+// Back to the list as it is at first: everything, in every language.
+function clearDashSearch(main) {
+  Object.assign(State.dashFilters, { search: '', idSearch: '', category: '', author: '', main_topic: '', workflow_status: '', access_level: '', collection: '', recipient: '', source: '', language: '', legacyOnly: false, pendingOnly: false, withMedia: false });
   renderDashboardView(main);
 }
 
@@ -289,12 +314,21 @@ export async function refreshDashGrid() {
   if (!grid) return;
   const cols = DASH_SORTABLE;
   const colWidths = DASH_COL_WIDTHS;
-  let rows = await withStatus((await buildDashQuery(false)).q.order(State.dashSort.col, { ascending: State.dashSort.asc, nullsFirst: false }).limit(DASH_ROW_LIMIT), 'Searching...');
-  rows = await filterByCollection(rows);
-  document.getElementById('dash-count').textContent = rows.length;
-  const f = State.dashFilters;
+  showLanguageChosen();
   const isUser = State.currentRole === 'user' || State.currentRole === 'operator';
-  const languageChanged = f.language !== (isUser ? 'URD' : '');
+  let { q } = await buildDashQuery(false);
+  // Readers with every language: the Urdu texts first, then Italian, then English (the codes happen to run that way:
+  // URD, ITA, ENG), and inside each language the order they chose. The 273 Italian Link-ups would fill the first pages.
+  if (isUser && !State.dashFilters.language) q = q.order('language', { ascending: false, nullsFirst: false });
+  let rows = await withStatus(q.order(State.dashSort.col, { ascending: State.dashSort.asc, nullsFirst: false }).limit(DASH_ROW_LIMIT), 'Searching...');
+  // The database answers with 1000 rows at most: say that there are more, rather than let a text seem not to exist.
+  const more = rows.length === SERVER_ROWS;
+  rows = await filterByCollection(rows);
+  document.getElementById('dash-count').textContent = more ? `${rows.length}+` : rows.length;
+  document.getElementById('dash-more').hidden = !more;
+  const f = State.dashFilters;
+  // "Only Urdu" shows on its own button; another language is chosen in the list, and counts there.
+  const languageChanged = f.language && f.language !== 'URD';
   const activeFilters = [f.idSearch, f.category, f.author, f.main_topic, f.workflow_status, f.access_level, f.recipient, f.source, f.collection, languageChanged, f.legacyOnly, f.pendingOnly].filter(Boolean).length;
   const sum = document.getElementById('dash-filters-label');
   if (sum) sum.textContent = activeFilters ? `More search options (${activeFilters} chosen)` : 'More search options';
@@ -308,14 +342,14 @@ export async function refreshDashGrid() {
     <tbody>${rows.map(r => {
       const star = r.is_preferred ? '&#9733; ' : '';
       return `<tr data-id="${esc(r.document_id)}" class="${String(r.document_id) === String(State.selectedDocId) ? 'selected' : ''}">
-      <td>${esc(r.document_id)}${r.pending_deletion ? ' <span class="count-badge" style="padding:1px 6px;background:var(--danger);color:#fff;">pending deletion</span>' : ''}${r.access_level === 'reserved' ? ' <span class="count-badge" style="padding:1px 6px;">Reserved</span>' : ''}</td>
+      <td>${esc(r.document_id)}<div class="dash-row-lang">${esc(labelOf(State.langs, r.language))}</div>${r.pending_deletion ? ' <span class="count-badge" style="padding:1px 6px;background:var(--danger);color:#fff;">pending deletion</span>' : ''}${r.access_level === 'reserved' ? ' <span class="count-badge" style="padding:1px 6px;">Reserved</span>' : ''}</td>
       <td>${docTitlesHtml(r, star + mediaIcons(r))}</td>
       <td>${esc(labelOf(State.authors, r.author))}</td>
       <td>${esc(r.place)}</td>
       <td>${esc(labelOf(State.categories, r.category))}</td>
       </tr>`;
     }).join('') || `<tr><td colspan="${Object.keys(cols).length}" style="cursor:default;">${emptyListHtml()}</td></tr>`}</tbody>`;
-  grid.querySelector('#dash-empty-clear')?.addEventListener('click', () => clearDashSearch(document.getElementById('main'), isUser));
+  wireEmptyList(grid);
   grid.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
     const col = th.dataset.sort;
     if (State.dashSort.col === col) State.dashSort.asc = !State.dashSort.asc; else State.dashSort = { col, asc: true };
@@ -345,7 +379,7 @@ export async function refreshDashGrid() {
       extra: `${r.pending_deletion ? '<span class="count-badge" style="background:var(--danger);color:#fff;">pending deletion</span>' : ''}${r.access_level === 'reserved' ? '<span class="count-badge">Reserved</span>' : ''}`,
     })).join('') || emptyListHtml();
     cardsBox.querySelectorAll('.doc-card-open').forEach(el => el.addEventListener('click', () => selectDoc(el.closest('.doc-card').dataset.id)));
-    cardsBox.querySelector('#dash-empty-clear')?.addEventListener('click', () => clearDashSearch(document.getElementById('main'), isUser));
+    wireEmptyList(cardsBox);
   }
 }
 

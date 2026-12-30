@@ -320,7 +320,6 @@ export const State = {
   selectedDocId: null,
   selectedCategoryId: null,
   dashFilters: { search: '', idSearch: '', category: '', author: '', main_topic: '', workflow_status: '', access_level: '', collection: '', recipient: '', source: '', language: '', legacyOnly: false, pendingOnly: false, withMedia: false },
-  dashUserDefaultsApplied: false,
   dashSort: { col: 'document_id', asc: false },
   reportFilters: { category: '', main_topic: '', author: '', recipient: '', workflow_status: '', from: '', to: '' },
   matchFilters: { search: '', idSearch: '', category: '', author: '', workflow_status: '', recipient: '', collection: '', language: '', source: '', orphansOnly: false },
@@ -438,7 +437,7 @@ export function docCardHtml(d, { selected = false, extra = '' } = {}) {
   return `
     <div class="doc-card${selected ? ' selected' : ''}" data-id="${esc(d.document_id)}">
       <button type="button" class="doc-card-open">
-        <span class="doc-card-num">#${esc(d.document_id)}</span>
+        <span class="doc-card-num">#${esc(d.document_id)}${d.language ? ` <span class="doc-card-lang">${esc(labelOf(State.langs, d.language))}</span>` : ''}</span>
         ${english ? `<span class="doc-card-en" dir="auto">${esc(english)}</span>` : ''}
         ${urdu ? `<span class="doc-card-ur" dir="rtl" lang="ur">${esc(urdu)}</span>` : ''}
         ${italian ? `<span class="doc-card-it" dir="auto" lang="it">${esc(italian)}${itTranslated ? ' <span class="doc-title-mark">(translated)</span>' : ''}</span>` : ''}
