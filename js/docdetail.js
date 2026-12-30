@@ -256,7 +256,23 @@ export function openReadingView(doc, text, extra = {}) {
 // The Word of Life as Home shows it (word: a row of public_word_of_life()): its Urdu text, and, when the other
 // versions of the same Work are in the archive with a text, the English and Italian ones beside it.
 const WOL_LANGS = [['URD', 'Urdu'], ['ENG', 'English'], ['ITA', 'Italian']];
-export async function openWordOfLifeReading(word) {
+// The Urdu recording of the same Work as this document, or null.
+export async function wordOfLifeAudio(documentId, siblings) {
+  if (!siblings) {
+    const { data: own } = await sb.from('documents').select('work_id').eq('document_id', documentId);
+    const workId = own && own[0] && own[0].work_id;
+    if (!workId) return null;
+    ({ data: siblings } = await sb.from('documents').select('document_id,work_id,language,media_type,workflow_status').eq('work_id', workId).eq('media_type', 'AUD').is('deleted_at', null));
+  }
+  const sound = (siblings || []).filter(d => d.media_type === 'AUD' && !HIDDEN_DOC_STATUSES.includes(d.workflow_status) && (!d.language || d.language === 'URD'));
+  if (!sound.length) return null;
+  const { data: rs } = await sb.from('audio_readings').select('document_id,path,reader_name').in('document_id', sound.map(d => d.document_id));
+  const r = (rs || []).filter(x => x.path).sort((a, b) => a.document_id - b.document_id)[0];
+  const d = r && sound.find(x => x.document_id === r.document_id);
+  return d ? { ...d, ...r } : null;
+}
+// listen: Listen was pressed on Home, so the recording starts by itself.
+export async function openWordOfLifeReading(word, { listen = false } = {}) {
   const base = { document_id: word.document_id, en_title: word.en_title || '', ur_title: word.ur_title || word.original_title || '', language: word.language };
   let versions = [];
   let audio = null;
@@ -267,14 +283,7 @@ export async function openWordOfLifeReading(word) {
     const { data: sibs } = workId ? await sb.from('documents').select(fields).eq('work_id', workId).is('deleted_at', null) : { data: [] };
     const docs = [...(own || []), ...(sibs || []).filter(d => d.document_id !== word.document_id)]
       .filter(d => (!d.media_type || d.media_type === 'DOC') && d.access_level !== 'reserved' && !HIDDEN_DOC_STATUSES.includes(d.workflow_status));
-    // The Urdu recording of the same Work, if there is one.
-    const sound = (sibs || []).filter(d => d.media_type === 'AUD' && !HIDDEN_DOC_STATUSES.includes(d.workflow_status) && (!d.language || d.language === 'URD'));
-    if (sound.length) try {
-      const { data: rs } = await sb.from('audio_readings').select('document_id,path,reader_name').in('document_id', sound.map(d => d.document_id));
-      const r = (rs || []).filter(x => x.path).sort((a, b) => a.document_id - b.document_id)[0];
-      const d = r && sound.find(x => x.document_id === r.document_id);
-      if (d) audio = { ...d, ...r };
-    } catch { /* no recording offered: the texts still open */ }
+    try { audio = await wordOfLifeAudio(word.document_id, sibs || []); } catch { /* no recording offered: the texts still open */ }
     const { data: texts } = await sb.from('document_texts').select('document_id,body').in('document_id', docs.map(d => d.document_id));
     const textOf = new Map((texts || []).filter(t => t.body).map(t => [t.document_id, t]));
     for (const [code, label] of WOL_LANGS) {
@@ -284,6 +293,7 @@ export async function openWordOfLifeReading(word) {
     }
   } catch { versions = []; audio = null; }
   openReadingView(versions.length ? versions[0].doc : base, versions.length ? versions[0].text : { body: word.body }, { versions, audio });
+  if (listen && audio) document.getElementById('rv-listen')?.click();
 }
 
 function openDocTextPopup(doc, text) {
@@ -363,10 +373,11 @@ function readerChoicesHtml(choices, media) {
     <div class="reader-choice">
       <div class="reader-choice-lang">${langName(c.language)}</div>
       <div class="reader-choice-btns">
-        ${c.text ? `<button class="btn reader-btn" data-read="${esc(c.text.document_id)}">${ico('book')} Read</button><span class="rec-slot" data-rec="${esc(c.text.document_id)}" style="display:contents;"></span>` : ''}
-        ${c.audios.map(m => `<button class="btn reader-btn doc-listen" data-i="${media.indexOf(m)}">${ico('sound')} Listen${m.duration ? ` <span class="reader-btn-note">${esc(m.duration)}</span>` : ''}</button>`).join('')}
-        ${c.videos.map(m => `<a class="btn reader-btn" href="${esc(m.external_url)}" target="_blank" rel="noopener noreferrer">${ico('play')} Watch</a>`).join('')}
+        ${c.text ? `<button class="btn reader-btn reader-main" data-read="${esc(c.text.document_id)}">${ico('book')} Read</button>` : ''}
+        ${c.audios.map(m => `<button class="btn reader-btn reader-second doc-listen" data-i="${media.indexOf(m)}">${ico('sound')} Listen${m.duration ? ` <span class="reader-btn-note">${esc(m.duration)}</span>` : ''}</button>`).join('')}
+        ${c.videos.map(m => `<a class="btn reader-btn reader-second" href="${esc(m.external_url)}" target="_blank" rel="noopener noreferrer">${ico('play')} Watch</a>`).join('')}
         ${c.pdf ? `<button class="btn secondary reader-btn" data-pdf="${esc(c.pdf.document_id)}">${ico('file')} Open PDF</button>` : ''}
+        ${c.text ? `<span class="rec-slot" data-rec="${esc(c.text.document_id)}" style="display:contents;"></span>` : ''}
       </div>
     </div>`).join('');
   return `
@@ -420,9 +431,9 @@ export function renderDocDetailConsultation(box, doc, workSiblings, docCollectio
       ${canEdit && text && !text.reviewed && doc.source !== 'STE' ? '<button class="btn secondary" id="doc-mark-checked" title="Once checked, the text can be read aloud">Mark the text as checked</button>' : ''}
       ${isAdmin() && ownReading ? '<button class="btn secondary" id="doc-reader-name">Correct the name</button><button class="btn danger" id="doc-erase-reading">Erase the recording</button>' : ''}
     </div></div>` : ''}
-    ${reader ? `<div class="btn-row doc-group">
-      <button class="btn secondary" id="doc-report-problem">Something to say about this text?</button>
-      <button class="btn secondary" id="doc-copy-link">${ico('link')} Copy the link</button>
+    ${reader ? `<div class="doc-rows">
+      <button type="button" class="doc-row" id="doc-report-problem">${ico('chat')}<span>Something to say about this text?</span></button>
+      <button type="button" class="doc-row" id="doc-copy-link">${ico('link')}<span>Copy the link</span></button>
     </div>` : `<details class="doc-group doc-more"><summary>More</summary><div class="btn-row" style="margin:0;">
       <button class="btn secondary" id="doc-report-problem">Report a problem</button>
       ${State.myBoards.size > 0 && atWork && isDocPostable(doc) ? '<button class="btn secondary" id="doc-add-board">+ Board</button>' : ''}

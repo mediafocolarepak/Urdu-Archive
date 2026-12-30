@@ -432,13 +432,14 @@ export function titleTrioHtml(d, { others = [], num = true, small = false } = {}
 }
 // A document as a large card (Owner's request, 2026-11-23): the number, the English title, the Urdu title in Nastaliq,
 // then the author and the date. The whole card is one button. Used by the Library and My Space.
-export function docCardHtml(d, { selected = false, extra = '' } = {}) {
+// marks: what can be done with it (Read, Listen, Watch), beside the number.
+export function docCardHtml(d, { selected = false, extra = '', marks = null } = {}) {
   const { en: english, ur: urdu, it: italian, itTranslated } = titleTrio(d);
   const facts = [labelOf(State.authors, d.author), docDateLabel(d)].filter(Boolean).map(esc).join(' &middot; ');
   return `
     <div class="doc-card${selected ? ' selected' : ''}" data-id="${esc(d.document_id)}">
       <button type="button" class="doc-card-open">
-        <span class="doc-card-num">#${esc(d.document_id)}${d.language ? ` <span class="doc-card-lang">${esc(labelOf(State.langs, d.language))}</span>` : ''}</span>
+        <span class="doc-card-num">#${esc(d.document_id)}${d.language ? ` <span class="doc-card-lang">${esc(labelOf(State.langs, d.language))}</span>` : ''}${marks === null ? '' : `<span class="doc-card-marks">${marks}</span>`}</span>
         ${english ? `<span class="doc-card-en" dir="auto">${esc(english)}</span>` : ''}
         ${urdu ? `<span class="doc-card-ur" dir="rtl" lang="ur">${esc(urdu)}</span>` : ''}
         ${italian ? `<span class="doc-card-it" dir="auto" lang="it">${esc(italian)}${itTranslated ? ' <span class="doc-title-mark">(translated)</span>' : ''}</span>` : ''}

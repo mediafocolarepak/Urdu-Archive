@@ -2,11 +2,13 @@
 // with_us.sql, redesigned 2026-11-06), whose Word of Life and three sections of cards moved to the landing page shown
 // before signing in (landing.js). Home is a short set of large tiles to the sections of the app: in each, the English
 // in bold on the left and the Urdu in Nastaliq on the right (Owner's layout).
+// On a phone the sections are in two columns, so all six are in sight (Owner's decision, 2026-12-30, to be tried with readers).
 // Since 2026-11-23 (Owner's request) Home starts with the Word of Life of the month, as the landing page does, and with
 // "Continue" tiles: the last document opened on this device, and the formation path being read.
 
 import { sb, State, esc } from './core.js?v=20261230201456';
-import { openWordOfLifeReading } from './docdetail.js?v=20261230201456';
+import { ico } from './icons.js?v=20261230201456';
+import { openWordOfLifeReading, wordOfLifeAudio } from './docdetail.js?v=20261230201456';
 import { lastBookBookmark } from './books.js?v=20261230201456';
 
 // The Urdu names are the ones of the Urdu guides (Documentazione/guide-help/ur1.mjs, ur2.mjs, migration 119): Boards,
@@ -68,25 +70,29 @@ function monthName(month) {
 }
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
-// The Word of Life tile, on Home and on the landing page. attrs: what the page uses to find it.
+// The Word of Life, on Home and on the landing page: the heart of the page, on the wood and gold of the icon, with its
+// buttons under the verse (restyling, phase 3, 2026-12-30). attrs: what the page uses to find it. Listen starts hidden:
+// Home shows it when the Work has an Urdu recording. A tap anywhere on it opens the reading, as before.
 export function wordTileHtml(w, attrs) {
   const current = w.month === thisMonth();
   const urTitle = w.ur_title || w.original_title || w.title;
   const enTitle = w.en_title && w.en_title !== urTitle ? w.en_title : '';
   return `
-    <button type="button" class="home-tile home-word" ${attrs}>
-      ${navIcon('word')}
-      <span class="home-word-text">
+    <div class="home-word" ${attrs}>
+      <div class="home-word-text">
         <span class="home-word-row">
           <span class="home-tile-en">${current ? 'Word of Life of this month' : 'Latest Word of Life'}</span>
           ${current ? `<span class="home-tile-ur" dir="rtl" lang="ur">${esc(WORD_OF_MONTH_UR)}</span>` : ''}
         </span>
         <span class="home-word-ur" dir="rtl" lang="ur">${esc(urTitle)}</span>
         ${enTitle ? `<span class="home-word-en" dir="auto">${esc(enTitle)}</span>` : ''}
-        <span class="hint">${esc(monthName(w.month))}</span>
-      </span>
-      ${CHEVRON}
-    </button>`;
+        <span class="home-word-month">${esc(monthName(w.month))}</span>
+      </div>
+      <div class="home-word-btns">
+        <button type="button" class="btn" data-word-read>${ico('book')} Read</button>
+        <button type="button" class="btn secondary" data-word-listen hidden>${ico('sound')} Listen</button>
+      </div>
+    </div>`;
 }
 
 // The last document opened on this device, kept by docdetail.js (rememberLastDocument).
@@ -112,9 +118,9 @@ export function renderOnboardingView(main) {
     <div class="start-home">
       ${State.paused ? '<p class="panel home-paused">Your work in DUA is paused at the moment. You can read as before, and write to us in Share with us.</p>' : ''}
       <div id="home-top" class="start-tiles" style="margin-bottom:10px;"></div>
-      <div class="start-tiles">
-        ${HOME_TILES.filter(([tab]) => tab !== 'jointeam' || (State.currentRole === 'user' && !State.paused)).map(([tab, en, ur]) => homeTileHtml(`data-start-tab="${tab}"`, tab, en, ur)).join('')}
-        ${State.currentRole !== 'user' ? `<button type="button" class="home-tile home-work" data-start-tab="work">${navIcon('work')}<span class="home-word-text"><span class="home-tile-en">My work</span><span class="hint" id="home-work-note"></span></span>${CHEVRON}</button>` : ''}
+      <div class="start-tiles home-sections">
+        ${HOME_TILES.filter(([tab]) => tab !== 'jointeam' || (State.currentRole === 'user' && !State.paused)).map(([tab, en, ur]) => homeTileHtml(`data-start-tab="${tab}"`, tab, en, ur, tab === 'jointeam' ? 'home-row' : '')).join('')}
+        ${State.currentRole !== 'user' ? `<button type="button" class="home-tile home-row home-work" data-start-tab="work">${navIcon('work')}<span class="home-word-text"><span class="home-tile-en">My work</span><span class="hint" id="home-work-note"></span></span>${CHEVRON}</button>` : ''}
       </div>
     </div>`;
   main.querySelectorAll('[data-start-tab]').forEach(b => b.addEventListener('click', () => window.__renderTab(b.dataset.startTab, b.dataset.startTab === 'work' ? 'work' : 'home')));
@@ -141,7 +147,9 @@ async function fillHomeTop(main) {
     bookMark ? continueTileHtml('data-home-book', 'Continue the book', bookMark.book.title) : '',
   ].join('');
   if (!top.innerHTML.trim()) { top.remove(); return; }
-  top.querySelector('[data-home-word]')?.addEventListener('click', () => openWordOfLifeReading(word));
+  const wordBox = top.querySelector('[data-home-word]');
+  wordBox?.addEventListener('click', e => openWordOfLifeReading(word, { listen: !!e.target.closest('[data-word-listen]') }));
+  if (wordBox) wordOfLifeAudio(word.document_id).then(a => { if (a) wordBox.querySelector('[data-word-listen]').hidden = false; }, () => {});
   top.querySelector('[data-home-last-doc]')?.addEventListener('click', () => {
     State.selectedDocId = last.id;
     State.dashOpenDetail = true;

@@ -41,6 +41,7 @@ function renderHome() {
   const sections = SECTIONS.filter(([code]) => view.cards.some(c => c.section === code));
   box.innerHTML = `
     <div class="start-home landing-home">
+      <img class="app-seal" src="icons/icon-192.png" alt="" width="88" height="88">
       <h1 class="landing-title">Digital Urdu Archive</h1>
       <div id="landing-word">${view.word ? wordTileHtml(view.word, 'data-landing-word') : ''}</div>
       <div class="start-tiles">

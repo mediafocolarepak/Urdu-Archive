@@ -44,7 +44,7 @@ export async function renderMyProfileView(main) {
   const otherSkills = storedSkills.filter(s => !knownLabels.has(s));
 
   main.innerHTML = `
-    <div class="panel" style="max-width:780px;margin:0 auto;">
+    <div class="panel lib" style="max-width:780px;margin:0 auto;">
       <h2>My Profile</h2>
       <div class="profile-who">
         <div class="profile-who-text">
