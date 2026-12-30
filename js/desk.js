@@ -2,8 +2,9 @@
 // app, on a computer next to the steps, on a phone on the whole screen. Used by the task desk and by the review (tasks.js).
 // PDFs are drawn with pdf.js, Word files are read with mammoth and InPage files with the converter: nothing leaves the app.
 
-import { sb, esc, BUCKET, withStatus, loadLibrary, loadPdfJs, fetchDriveFile, textDir, errorText } from './core.js?v=20261230195046';
-import { inPageBytesToUnicode } from './inpageconverter.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, esc, BUCKET, withStatus, loadLibrary, loadPdfJs, fetchDriveFile, textDir, errorText } from './core.js?v=20261230201456';
+import { inPageBytesToUnicode } from './inpageconverter.js?v=20261230201456';
 
 const ending = name => ((String(name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
 
@@ -65,7 +66,7 @@ export function documentPane(box, sources, { onClose = null } = {}) {
       <span class="desk-space"></span>
       <button type="button" class="desk-tool" data-zoom="-1" aria-label="Smaller">&minus;</button>
       <button type="button" class="desk-tool" data-zoom="1" aria-label="Larger">+</button>
-      ${onClose ? '' : '<button type="button" class="desk-tool desk-full" aria-label="Full screen" aria-pressed="false">&#10530;</button>'}
+      ${onClose ? '' : '<button type="button" class="desk-tool desk-full" aria-label="Full screen" aria-pressed="false">' + ico('full') + '</button>'}
     </div>
     <div class="desk-page" tabindex="0" role="tabpanel" aria-live="polite"></div>`;
   const page = box.querySelector('.desk-page');

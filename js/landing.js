@@ -5,9 +5,10 @@
 // department (My Department -> Communication); a card that points into the app ("tab:<id>") is shown without a link
 // here, since the app needs signing in.
 
-import { sb, esc, ONBOARDING_MEDIA_BUCKET, showSignIn } from './core.js?v=20261230195046';
-import { openReadingView } from './docdetail.js?v=20261230195046';
-import { homeTileHtml, wordTileHtml } from './onboarding.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, esc, ONBOARDING_MEDIA_BUCKET, showSignIn } from './core.js?v=20261230201456';
+import { openReadingView } from './docdetail.js?v=20261230201456';
+import { homeTileHtml, wordTileHtml } from './onboarding.js?v=20261230201456';
 
 const SECTIONS = [
   ['about', 'یہ آپ کا گھر ہے', 'This is your home'],
@@ -24,13 +25,13 @@ function cardHtml(c) {
   const outside = c.media_type === 'video' && c.media_url && !c.media_url.startsWith('tab:');
   return `
     <div class="panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column;">
-      ${url ? `<div style="width:100%;aspect-ratio:16/9;overflow:hidden;background:#eee;"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>` : ''}
+      ${url ? `<div style="width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--accent-soft);"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>` : ''}
       <div style="padding:12px;flex:1;display:flex;flex-direction:column;gap:2px;">
         <div class="landing-card-title-ur" dir="auto" lang="ur">${esc(c.title_ur)}</div>
         ${c.body_ur ? `<div class="landing-card-ur" dir="auto" lang="ur">${esc(c.body_ur)}</div>` : ''}
         ${c.title_en ? `<div class="hint" style="font-weight:600;margin-top:10px;">${esc(c.title_en)}</div>` : ''}
         ${c.body_en ? `<div class="hint" style="margin-top:2px;white-space:pre-wrap;">${esc(c.body_en)}</div>` : ''}
-        ${outside ? `<div style="margin-top:8px;"><a href="${esc(c.media_url)}" target="_blank" rel="noopener">&#9654; Watch video</a></div>` : ''}
+        ${outside ? `<div style="margin-top:8px;"><a href="${esc(c.media_url)}" target="_blank" rel="noopener">${ico('play')} Watch video</a></div>` : ''}
       </div>
     </div>`;
 }

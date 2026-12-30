@@ -88,7 +88,7 @@ function openIosInstallSteps() {
   backdrop.innerHTML = `
     <div class="panel overlay-panel" style="max-width:420px;">
       <h2 style="margin-top:0;">Put the app on your home screen</h2>
-      <ol style="padding-left:20px;line-height:1.9;font-size:15px;">
+      <ol style="padding-left:20px;line-height:1.9;font-size:var(--fs-2);">
         <li>Tap the <b>Share</b> button ${shareIcon} (a square with an arrow pointing up) at the bottom or top of the screen.</li>
         <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
         <li>Tap <b>Add</b>. The app icon now sits on your home screen.</li>
@@ -113,7 +113,7 @@ function openGenericInstallSteps() {
   backdrop.innerHTML = `
     <div class="panel overlay-panel" style="max-width:420px;">
       <h2 style="margin-top:0;">Get the DUA app</h2>
-      <ol style="padding-left:20px;line-height:1.9;font-size:15px;">
+      <ol style="padding-left:20px;line-height:1.9;font-size:var(--fs-2);">
         <li>Open the browser menu (the three dots <b>&#8942;</b> at the top or bottom of the screen).</li>
         <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
         <li>Confirm. The DUA icon now sits on your screen, like any other app.</li>

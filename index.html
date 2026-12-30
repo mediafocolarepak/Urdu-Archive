@@ -8,19 +8,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/ https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/ https://cdn.jsdelivr.net/npm/docx@9.7.1/ https://cdn.jsdelivr.net/npm/mammoth@1.8.0/ https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://tvabpsxfwofiqriwbolz.supabase.co wss://tvabpsxfwofiqriwbolz.supabase.co https://www.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/; worker-src 'self' blob:; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#7a5230">
+<meta name="theme-color" content="#2a180e">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=20261230195046">
+<link rel="preload" href="fonts/AtkinsonHyperlegibleNext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=20261230201456">
 <style>
 #login-screen, #recovery-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; box-sizing: border-box; }
 #login-card, #recovery-card { width: 100%; max-width: 360px; }
-#login-error, #recovery-error { color: var(--danger); font-size: 12.5px; margin-top: 8px; min-height: 16px; }
-.auth-switch { font-size: 12.5px; text-align: center; margin-top: 10px; color: var(--ink-soft); }
+#login-error, #recovery-error { color: var(--danger); font-size:var(--fs-1); margin-top: 8px; min-height: 16px; }
+.auth-switch { font-size:var(--fs-1); text-align: center; margin-top: 10px; color: var(--ink-soft); }
 .auth-switch a { color: var(--accent); cursor: pointer; }
-.new-here { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border, #d9d2c3); text-align: center; }
-.new-here-text { font-size: 20px; font-weight: 700; color: var(--ink); margin-bottom: 10px; }
-.btn.big { width: 100%; min-height: 54px; font-size: 20px; font-weight: 700; justify-content: center; }
+.new-here { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; }
+.new-here-text { font-size:var(--fs-5); font-weight: 700; color: var(--ink); margin-bottom: 10px; }
+.btn.big { width: 100%; min-height: 54px; font-size:var(--fs-5); font-weight: 700; justify-content: center; }
 .btn.outline { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
 #download-app-btn { margin-top: 12px; }
 </style>
@@ -95,6 +96,6 @@
 
 <!-- Fixed version with its fingerprint: the browser refuses any other file. The other libraries load when needed (js/core.js). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-<script type="module" src="js/app.js?v=20261230195046"></script>
+<script type="module" src="js/app.js?v=20261230201456"></script>
 </body>
 </html>

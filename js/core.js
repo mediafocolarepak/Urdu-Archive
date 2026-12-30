@@ -2,6 +2,7 @@
 // Every other module imports from this one only (never from each other) to keep the
 // import graph a simple star and avoid circular-import bugs.
 
+import { ico } from './icons.js?v=20261230201456';
 export const SUPABASE_URL = 'https://tvabpsxfwofiqriwbolz.supabase.co';
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR2YWJwc3hmd29maXFyaXdib2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NTQ2OTksImV4cCI6MjEwMjAzMDY5OX0.ltxl-K6lHKp1NC3-t9xzMOML9JVyqrpcQjkHkauiGBY';
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -685,7 +686,7 @@ export function ageFromDate(iso) {
 }
 
 export function videoLinkHtml(url, label, secondary) {
-  return `<a class="btn${secondary ? ' secondary' : ''}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto;white-space:nowrap;text-decoration:none;">&#9654; ${esc(label)}</a>`;
+  return `<a class="btn${secondary ? ' secondary' : ''}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="flex:0 0 auto;white-space:nowrap;text-decoration:none;">${ico('play')} ${esc(label)}</a>`;
 }
 // File name ending -> the name kept in the bucket and the type it is served as.
 export const AUDIO_FORMATS = {
@@ -1137,7 +1138,7 @@ function showSecondStep(renderDashboardTab) {
     <div id="closed-screen" class="closed-screen"><div class="panel">
       <h2>Second step</h2>
       <p>Open your authenticator app and write the 6 digits it shows for DUA.</p>
-      <div class="field"><label for="second-code">Code</label><input id="second-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:24px;letter-spacing:4px;"></div>
+      <div class="field"><label for="second-code">Code</label><input id="second-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" style="font-size:var(--fs-7);letter-spacing:4px;"></div>
       <div id="second-error" class="dob-error" role="alert"></div>
       <div class="btn-row"><button type="button" class="btn big-btn" id="second-go">Continue</button><button type="button" class="btn secondary" id="second-out">Sign out</button></div>
       <p class="hint">If you no longer have that phone, ask the other Admin of DUA.</p>
@@ -1650,10 +1651,10 @@ export function showLoadFailed(box, e, again) {
 // The first steps of an Operator (Owner's decision, 2026-11-27): four short screens, once for each account (migration 184; until
 // it is run, once for each device). Help shows them again.
 const INTRO = [
-  ['&#129520;', 'Your room: My work', 'Home stays the same. My work is the place of what you do for the archive.'],
-  ['&#9995;', 'Take a task', 'In Tasks, choose one and say when you can finish it. Up to 3 at a time.'],
-  ['&#128228;', 'Send it', 'The document is beside the steps. When it is ready, Send for review.'],
-  ['&#128172;', 'Ask', 'Help is always at the top. You can also write in Share with us.'],
+  [ico('work'), 'Your room: My work', 'Home stays the same. My work is the place of what you do for the archive.'],
+  [ico('hand'), 'Take a task', 'In Tasks, choose one and say when you can finish it. Up to 3 at a time.'],
+  [ico('send'), 'Send it', 'The document is beside the steps. When it is ready, Send for review.'],
+  [ico('chat'), 'Ask', 'Help is always at the top. You can also write in Share with us.'],
 ];
 export async function showOperatorIntro(again = false) {
   if (!again) {
@@ -1727,13 +1728,13 @@ export function mountVoiceRecorder(box, { label = 'Record a voice message', maxM
     clearInterval(state.timer); state.timer = null;
   };
   const showStart = () => {
-    box.innerHTML = `<button type="button" class="btn voice-btn" data-voice="start">&#127908; ${esc(label)}</button>`;
+    box.innerHTML = `<button type="button" class="btn voice-btn" data-voice="start">${ico('mic')} ${esc(label)}</button>`;
     box.querySelector('[data-voice="start"]').addEventListener('click', start);
   };
   const showDone = () => {
     box.innerHTML = `
       <div class="voice-done">
-        <div class="voice-done-title">&#10004; Your voice message</div>
+        <div class="voice-done-title">${ico('check')} Your voice message</div>
         <audio controls src="${state.url}"></audio>
         <button type="button" class="btn secondary" data-voice="again">Delete it and record again</button>
       </div>`;
@@ -1768,7 +1769,7 @@ export function mountVoiceRecorder(box, { label = 'Record a voice message', maxM
     box.innerHTML = `
       <div class="voice-recording">
         <div class="voice-clock" role="status"><span class="voice-dot" aria-hidden="true"></span> Recording&hellip; <span data-voice="clock">0:00</span></div>
-        <button type="button" class="btn voice-btn" data-voice="stop">&#9209; Stop</button>
+        <button type="button" class="btn voice-btn" data-voice="stop">${ico('stop')} Stop</button>
       </div>`;
     box.querySelector('[data-voice="stop"]').addEventListener('click', () => recorder.stop());
     state.timer = setInterval(() => {
@@ -1813,7 +1814,7 @@ export function openBoardPostPopup({ doc = null, boardCode = null, post = null, 
       <h2 style="margin-top:0;">${post ? 'Edit post' : 'New post'}</h2>
       <p class="hint" id="bp-pending-hint" style="display:${!post && !State.myBoards.has(preselect) ? 'block' : 'none'};">Your post will be held for review by that board's editors before it appears to others.</p>
       <div class="field"><label>Board</label><select id="bp-board">${optionsHtml(allBoards, preselect, false)}</select></div>
-      ${doc ? `<div class="field"><label>Document</label><div style="font-size:16px;padding:4px 0;">#${esc(doc.document_id)} &mdash; ${esc(doc.en_title) || '<span class="hint">(no title)</span>'}</div></div>` : ''}
+      ${doc ? `<div class="field"><label>Document</label><div style="font-size:var(--fs-3);padding:4px 0;">#${esc(doc.document_id)} &mdash; ${esc(doc.en_title) || '<span class="hint">(no title)</span>'}</div></div>` : ''}
       <div class="field"><label>Title</label><input id="bp-title" value="${esc(post ? post.title : (doc ? doc.en_title || '' : ''))}"></div>
       <div class="field"><label>Text</label><textarea id="bp-body" dir="auto" rows="8">${esc(post ? post.body : '')}</textarea></div>
       <div class="field"><label>Link <span class="hint">(optional)</span></label><input id="bp-link" placeholder="https://..." value="${esc(post ? post.link_url : '')}"></div>
@@ -1881,10 +1882,10 @@ export function openTranslatePopup({ text = '', title = '' } = {}) {
     <div class="panel overlay-panel">
       <h2 style="margin-top:0;">Translate</h2>
       <p class="hint">This prepares a prompt to paste into Claude. The translation you get back is a draft: it must be reviewed before it is used anywhere.</p>
-      ${title ? `<div style="font-size:13px;margin-bottom:6px;"><b>Title:</b> ${esc(title)}</div>` : ''}
-      <textarea id="tr-text" dir="auto" placeholder="Paste the Italian or English text here" style="width:100%;min-height:40vh;font-size:14px;line-height:1.7;">${esc(text)}</textarea>
+      ${title ? `<div style="font-size:var(--fs-1);margin-bottom:6px;"><b>Title:</b> ${esc(title)}</div>` : ''}
+      <textarea id="tr-text" dir="auto" placeholder="Paste the Italian or English text here" style="width:100%;min-height:40vh;font-size:var(--fs-1);line-height:1.7;">${esc(text)}</textarea>
       <div class="hint" id="tr-msg" style="margin-top:6px;"></div>
-      <textarea id="tr-fallback" readonly dir="auto" style="display:none;width:100%;min-height:25vh;font-size:12.5px;margin-top:6px;"></textarea>
+      <textarea id="tr-fallback" readonly dir="auto" style="display:none;width:100%;min-height:25vh;font-size:var(--fs-1);margin-top:6px;"></textarea>
       <div class="btn-row" style="justify-content:flex-end;margin-top:8px;">
         <button class="btn" id="tr-copy-all">Copy prompt + text</button>
         <button class="btn secondary" id="tr-copy-prompt">Copy prompt only</button>
@@ -1966,7 +1967,7 @@ export function openFormationPostPopup({ doc = null, onSaved } = {}) {
   backdrop.innerHTML = `
     <div class="panel overlay-panel">
       <h2 style="margin-top:0;">Add to formation path</h2>
-      ${doc ? `<div class="field"><label>Document</label><div style="font-size:16px;padding:4px 0;">#${esc(doc.document_id)} &mdash; ${esc(doc.en_title) || '<span class="hint">(no title)</span>'}</div></div>` : ''}
+      ${doc ? `<div class="field"><label>Document</label><div style="font-size:var(--fs-3);padding:4px 0;">#${esc(doc.document_id)} &mdash; ${esc(doc.en_title) || '<span class="hint">(no title)</span>'}</div></div>` : ''}
       <div class="field"><label>Path</label><select id="fap-path"><option value="">Loading...</option></select></div>
 
       <div class="field"><label>Module</label><select id="fap-module" disabled><option value="">Select a path first</option></select></div>

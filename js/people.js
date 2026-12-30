@@ -3,10 +3,11 @@
 // one person, instead of a table of 16 columns; whoever decides reads what exactly they decide; people are shown by name, and a
 // login only inside a person's card, under Contact (Owner's decision). The database is the real gate.
 
+import { ico } from './icons.js?v=20261230201456';
 import {
   sb, State, esc, withStatus, isAdmin, isDeptMember, isDeptLead, labelOf, optionsHtml, logEntriesHtml, popupShell, errorText, displayLogin
-} from './core.js?v=20261230195046';
-import { st, plural, factHtml, namesByIds, decideButtons, outcomeHtml, agoText, dayText } from './deptui.js?v=20261230195046';
+} from './core.js?v=20261230201456';
+import { st, plural, factHtml, namesByIds, decideButtons, outcomeHtml, agoText, dayText } from './deptui.js?v=20261230201456';
 
 const ROLE_OPTIONS = [['user', 'User'], ['operator', 'Operator'], ['coordinator', 'Coordinator'], ['admin', 'Admin']];
 const BOARD_TYPES = ['board_misuse', 'board_block', 'board_unblock'];
@@ -105,9 +106,9 @@ function whyAtRisk(r) {
   return [r.reputation < under ? `reputation ${r.reputation}, under ${under}` : '', r.negative_events >= events ? `${plural(r.negative_events, 'negative event', 'negative events')} in ${days} days` : ''].filter(Boolean).join('; ');
 }
 function stateOf(r) {
-  if (r.standing === 'suspended') return ['red', '&#9208;', 'Suspended'];
+  if (r.standing === 'suspended') return ['red', ico('pause'), 'Suspended'];
   if (r.standing === 'excluded') return ['red', '&#10005;', 'Excluded'];
-  if (r.at_risk) return ['red', '&#9888;', 'At risk'];
+  if (r.at_risk) return ['red', ico('warning'), 'At risk'];
   if (r.standing === 'watch') return ['amber', '&#9673;', 'On the watch list'];
   return ['green', '&#9679;', 'In good standing'];
 }
@@ -195,7 +196,7 @@ function renderPerson(box, r, again) {
   box.innerHTML = `
     <div class="panel dep-card st-${state[0]}">
       <h3 class="dep-card-name" dir="auto">${esc(personName(r))}</h3>
-      <div>${r.at_risk && state[2] !== 'At risk' ? st(...state) + ' ' : ''}${r.at_risk ? st('red', '&#9888;', `At risk${why ? ': ' + why : ''}`) : st(...state)}</div>
+      <div>${r.at_risk && state[2] !== 'At risk' ? st(...state) + ' ' : ''}${r.at_risk ? st('red', ico('warning'), `At risk${why ? ': ' + why : ''}`) : st(...state)}</div>
       <div class="dep-chips">${chip(roleLabel(r.role))}${codesIn(r.departments).map(c => chip(`${labelOf(depts, c.replace(/\s*\(lead\)$/, ''))}${/\(lead\)$/.test(c) ? ', lead' : ''}`)).join('')}${codesIn(r.qualifications).map(c => chip(labelOf(quals, c))).join('')}</div>
       <div class="dep-facts">
         ${factHtml('Credits', r.credits ?? 0)}${factHtml('Reputation', r.reputation ?? '—')}${factHtml('Tasks in progress', r.open_tasks ?? 0)}${factHtml('Negative events', r.negative_events ?? 0)}

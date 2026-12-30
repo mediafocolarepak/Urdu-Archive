@@ -11,7 +11,8 @@
 //   qual:<CODE>                     holds that qualification
 //   board_editor                    looks after at least one board
 
-import { authorNames, sb, State, esc, isAdmin, withStatus, showOperatorIntro } from './core.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { authorNames, sb, State, esc, isAdmin, withStatus, showOperatorIntro } from './core.js?v=20261230201456';
 
 const SECTIONS = [
   ['use', { en: 'Use the archive', it: 'Usare l\'archivio', ur: 'آرکائیو کا استعمال' }],
@@ -131,7 +132,7 @@ function renderList(main, rows, quals) {
     <div class="panel help-panel">
       ${['user', 'operator'].includes(State.currentRole) ? '<div class="btn-row start-back-row"><button type="button" class="btn secondary back-btn" id="help-to-start">&lsaquo; Back</button></div>' : ''}
       <div class="help-head"><h2>${esc(ui().help)}</h2>${langSwitchHtml(languages)}</div>
-      ${['operator', 'coordinator', 'admin'].includes(State.currentRole) ? '<div class="btn-row"><button type="button" class="btn secondary" id="help-intro">&#129520; The first steps of an Operator</button></div>' : ''}
+      ${['operator', 'coordinator', 'admin'].includes(State.currentRole) ? '<div class="btn-row"><button type="button" class="btn secondary" id="help-intro">' + ico('work') + ' The first steps of an Operator</button></div>' : ''}
       ${groups || `<div class="empty-msg">${esc(ui().empty)}</div>`}
     </div>`;
   wireLangSwitch(main);

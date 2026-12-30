@@ -8,8 +8,9 @@
 // The recordings of the Work can be heard on the page. Reserved and hidden texts never appear: the database decides
 // what each person can read (row level security), and proposals and removed texts are left out here.
 
-import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261230195046';
-import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261230201456';
+import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261230201456';
 
 // A book: code (for its bookmark), category, title, the cover's author line, what a page is called, a line under the
 // title. Optional: order 'title' (A to Z, with letters, for texts that seldom have a date; otherwise by date, with
@@ -218,7 +219,7 @@ function wholeIndexHtml(items, current = -1) {
     const at = items.slice(i).findIndex((x, k) => k > 0 && heads.includes(x));
     const last = at < 0 ? items.length : i + at;
     const here = current >= i && current < last;
-    const mark = items.slice(i, last).some(x => x.key === view.bookmarkKey) ? '<span class="fp-toc-bookmark">&#128278; your bookmark</span>' : '';
+    const mark = items.slice(i, last).some(x => x.key === view.bookmarkKey) ? '<span class="fp-toc-bookmark">' + ico('bookmark') + ' your bookmark</span>' : '';
     return `
       <button type="button" class="book-index-item${here ? ' current' : ''}" data-go="${i}">
         <span class="book-index-date">p. ${it.page}</span>
@@ -238,7 +239,7 @@ function wholeLeafHtml(it) {
     <article class="book-leaf">
       ${it.chapter ? `<div class="book-leaf-date" dir="auto">${esc(it.chapter.title)}</div>` : ''}
       <div class="book-leaf-num">#${esc(it.doc.document_id)} &middot; page ${it.page} of ${view.items.length}</div>
-      ${canMarkChapters() ? `<div class="book-leaf-tools"><button type="button" class="btn secondary" id="br-mark" aria-pressed="${view.marking}">${view.marking ? '&#10004; Done marking' : 'Mark chapters'}</button></div>
+      ${canMarkChapters() ? `<div class="book-leaf-tools"><button type="button" class="btn secondary" id="br-mark" aria-pressed="${view.marking}">${view.marking ? ico('check') + ' Done marking' : 'Mark chapters'}</button></div>
       ${view.marking ? '<p class="hint">Touch the line where a chapter begins. Touch a chapter title to take it away.</p>' : ''}` : ''}
       <div class="book-leaf-text reading-text${it.lang === 'ITA' ? ' reading-text-latin' : ''}${view.marking ? ' bk-marking' : ''}" dir="${it.lang === 'URD' ? 'rtl' : 'ltr'}" lang="${it.lang === 'URD' ? 'ur' : 'it'}">${text}</div>
       <div class="book-leaf-end" aria-hidden="true">&#10086;</div>
@@ -451,7 +452,7 @@ const exportHtml = book => `
     <p class="hint">The title page, the contents, then every text in full, as the book is saved now. The file holds the texts of the archive: keep it with care.</p>
     ${book.whole ? '' : `<div class="field"><label for="ex-lang">Texts in</label><select id="ex-lang">
       <option value="URD">Urdu, or Italian where there is no Urdu</option><option value="ITA">Italian, or Urdu where there is no Italian</option></select></div>`}
-    <div class="btn-row"><button type="button" class="btn secondary" id="ex-word">&#128196; Word</button><button type="button" class="btn secondary" id="ex-pdf">&#128438; PDF</button></div>
+    <div class="btn-row"><button type="button" class="btn secondary" id="ex-word">${ico('file')} Word</button><button type="button" class="btn secondary" id="ex-pdf">${ico('print')} PDF</button></div>
     <p class="hint" id="ex-status" aria-live="polite">PDF: the book opens in a new tab; there, choose Print, then Save as PDF.</p>`;
 
 async function bookForExport(book, lang, say) {
@@ -794,8 +795,8 @@ async function renderBookPage(main, book, openKey, cached = false) {
           ${book.title_it ? `<div class="book-title-it" lang="it">${esc(book.title_it)}</div>` : ''}
           ${book.about ? `<p class="book-about">${esc(book.about)}</p>` : ''}
           ${isAdmin() ? '<div class="btn-row" style="margin:0 0 10px;"><button type="button" class="btn secondary" id="book-edit">Edit the book</button></div>' : ''}
-          ${items.length ? `<button class="btn big-btn" id="book-start">&#128214; ${marked ? 'Continue reading' : 'Start reading'}</button>
-          ${marked ? `<div class="fp-bookmark-note" dir="auto">&#128278; Your bookmark: ${esc(itemTitle(marked))}${marked.date ? ` &middot; ${esc(dayLabel(marked.date))}` : ''}</div>` : ''}` : '<p class="empty-msg">There is nothing to read here yet.</p>'}
+          ${items.length ? `<button class="btn big-btn" id="book-start">${ico('book')} ${marked ? 'Continue reading' : 'Start reading'}</button>
+          ${marked ? `<div class="fp-bookmark-note" dir="auto">${ico('bookmark')} Your bookmark: ${esc(itemTitle(marked))}${marked.date ? ` &middot; ${esc(dayLabel(marked.date))}` : ''}</div>` : ''}` : '<p class="empty-msg">There is nothing to read here yet.</p>'}
         </div>
       </div>
       ${items.length ? `
@@ -830,8 +831,8 @@ function indexHtml(items, current = -1) {
   items.forEach((it, i) => {
     const y = yearOf(it);
     if (y !== lastYear) { lastYear = y; html += `<div class="book-index-year" data-year-head="${esc(y)}">${esc(y)}</div>`; }
-    const mark = it.key === view.bookmarkKey ? '<span class="fp-toc-bookmark">&#128278; your bookmark</span>' : '';
-    const kinds = `${it.urdu || it.italian ? '&#128214;' : ''}${it.audios.length ? ' &#128266;' : ''}`;
+    const mark = it.key === view.bookmarkKey ? '<span class="fp-toc-bookmark">' + ico('bookmark') + ' your bookmark</span>' : '';
+    const kinds = `${it.urdu || it.italian ? ico('book') : ''}${it.audios.length ? ' ' + ico('sound') : ''}`;
     html += `
       <button type="button" class="book-index-item${i === current ? ' current' : ''}" data-go="${i}">
         <span class="book-index-date">${esc(indexDate(it))}</span>
@@ -863,7 +864,7 @@ function openReader(index) {
           <button type="button" class="btn secondary" id="br-toc-btn" aria-label="Contents">&#9776;<span class="fp-btn-label"> Contents</span></button>
         </div>
         <div class="fp-reader-toc" id="br-toc" hidden></div>
-        <div class="fp-bookmark-ribbon" id="br-ribbon" hidden>&#128278; Your bookmark is on this page</div>
+        <div class="fp-bookmark-ribbon" id="br-ribbon" hidden>${ico('bookmark')} Your bookmark is on this page</div>
         <div class="fp-reader-body" id="br-body"></div>
         <div class="fp-reader-nav">
           <button type="button" class="btn secondary" id="br-prev">&lsaquo; Previous</button>
@@ -934,8 +935,8 @@ async function showPage(index) {
             <button type="button" class="btn ${lang === 'URD' ? '' : 'secondary'}" data-lang="URD" aria-pressed="${lang === 'URD'}">Urdu</button>
             <button type="button" class="btn ${lang === 'ITA' ? '' : 'secondary'}" data-lang="ITA" aria-pressed="${lang === 'ITA'}">Italian</button>
           </div>` : (doc ? `<span class="book-lang-only">${lang === 'URD' ? 'In Urdu' : 'In Italian: the Urdu text is not in the archive yet'}</span>` : '')}
-          ${it.audios.length ? `<button type="button" class="btn book-listen" id="br-listen">&#128266; Listen${it.audios[0].duration ? ` <span class="reader-btn-note">${esc(it.audios[0].duration)}</span>` : ''}</button>` : ''}
-          ${it.video ? `<a class="btn secondary" href="${esc(it.video.external_url)}" target="_blank" rel="noopener noreferrer">&#9654; Watch</a>` : ''}
+          ${it.audios.length ? `<button type="button" class="btn book-listen" id="br-listen">${ico('sound')} Listen${it.audios[0].duration ? ` <span class="reader-btn-note">${esc(it.audios[0].duration)}</span>` : ''}</button>` : ''}
+          ${it.video ? `<a class="btn secondary" href="${esc(it.video.external_url)}" target="_blank" rel="noopener noreferrer">${ico('play')} Watch</a>` : ''}
         </div>
         <div id="br-player"></div>
         ${view.book.verse && doc ? verseHtml(text, lang) : ''}
@@ -1000,7 +1001,7 @@ function updateBookmark() {
   const btn = document.getElementById('br-bookmark');
   if (!btn) return;
   const here = view.bookmarkKey === view.items[view.index].key;
-  btn.innerHTML = here ? '&#128278; Bookmarked &#10004;' : '&#9734; Bookmark';
+  btn.innerHTML = here ? ico('bookmark') + ' Bookmarked ' + ico('check') : '&#9734; Bookmark';
   btn.setAttribute('aria-pressed', String(here));
   btn.classList.toggle('fp-bookmark-on', here);
   btn.title = here ? 'Remove the bookmark' : 'Keep my place here';

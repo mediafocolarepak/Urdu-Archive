@@ -1,9 +1,10 @@
 // Reward's tools in My Department (GOVERNANCE.md §6.4): the credits, the compensation runs, the unusual credits, the tokens, the
 // public thanks and the certificates. One screen for each since phase 4 (2026-11-25); people are shown by name.
 
-import { authorNames, sb, State, esc, withStatus, isAdmin, popupShell, promptPopup, errorText, labelOf } from './core.js?v=20261230195046';
-import { openPolicyProposalModal } from './policy.js?v=20261230195046';
-import { plural, factHtml, tableHtml, namesByIds, nameOnly, decideButtons, itemHtml, wireItems, outcomeHtml, agoText, dayText, personSearch } from './deptui.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { authorNames, sb, State, esc, withStatus, isAdmin, popupShell, promptPopup, errorText, labelOf } from './core.js?v=20261230201456';
+import { openPolicyProposalModal } from './policy.js?v=20261230201456';
+import { plural, factHtml, tableHtml, namesByIds, nameOnly, decideButtons, itemHtml, wireItems, outcomeHtml, agoText, dayText, personSearch } from './deptui.js?v=20261230201456';
 
 const isRfMember = () => State.myDepartments.some(d => d.department_code === 'RF');
 const category = code => labelOf(State.optionListsByName.task_category || [], code) || code;
@@ -71,7 +72,7 @@ const linesHtml = (lines, name) => `<details class="dep-more"><summary>Who</summ
 
 export async function renderRuns(box) {
   const { items } = await loadRuns();
-  for (const x of items) { const s = { pending: ['violet', '&#8987;', 'Waiting'], approved: ['green', '&#10003;', 'Approved'], rejected: ['red', '&#10005;', 'Not approved'], withdrawn: ['grey', '&#8617;', 'Taken back'] }[x.run.status]; if (s) [x.tone, x.sign, x.state] = s; }
+  for (const x of items) { const s = { pending: ['violet', ico('wait'), 'Waiting'], approved: ['green', '&#10003;', 'Approved'], rejected: ['red', '&#10005;', 'Not approved'], withdrawn: ['grey', ico('back'), 'Taken back'] }[x.run.status]; if (s) [x.tone, x.sign, x.state] = s; }
   box.innerHTML = `
     <p class="hint">A run writes down that some credits became money. It does not move money.</p>
     ${isRfMember() ? '<div class="btn-row"><button type="button" class="btn" id="run-new">+ New run</button></div>' : ''}

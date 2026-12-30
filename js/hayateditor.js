@@ -6,8 +6,8 @@
 // the meantime), per the project's "don't pollute a fixed vocabulary with unreviewed values"
 // rule that also applies to Bulk Import and the rest of this session's schema changes.
 
-import { sb, State, esc, today, canCatalogue, isCoordinator, isAdmin, withStatus, withStatusCount, labelOf, extractHayatRowToDocument, SessionCache, confirmPopup } from './core.js?v=20261230195046';
-import { comboboxHtml, wireCombobox } from './combobox.js?v=20261230195046';
+import { sb, State, esc, today, canCatalogue, isCoordinator, isAdmin, withStatus, withStatusCount, labelOf, extractHayatRowToDocument, SessionCache, confirmPopup } from './core.js?v=20261230201456';
+import { comboboxHtml, wireCombobox } from './combobox.js?v=20261230201456';
 
 let currentRows = [];
 
@@ -260,7 +260,7 @@ function showCsvImportModal(mode) {
       <h2>${mode === 'paste' ? 'Paste CSV' : 'Import CSV'}</h2>
       <div class="field"><label>Edition (Month-Year)</label><input id="csv-import-edition" placeholder="YYYY-MM" value="${esc(State.hayatEditorEdition || '')}"></div>
       ${mode === 'paste'
-        ? '<div class="field"><label>Paste CSV text</label><textarea id="csv-import-text" rows="14" style="font-family:monospace;font-size:12px;"></textarea></div>'
+        ? '<div class="field"><label>Paste CSV text</label><textarea id="csv-import-text" rows="14" style="font-family:monospace;font-size:var(--fs-1);"></textarea></div>'
         : '<div class="field"><label>CSV file</label><input id="csv-import-file" type="file" accept=".csv"></div>'}
       <div id="csv-import-result" class="hint" style="min-height:1.4em;white-space:pre-wrap;"></div>
       <div class="btn-row" style="justify-content:flex-end;">
@@ -377,7 +377,7 @@ async function showPromptModal() {
   backdrop.innerHTML = `
     <div class="panel overlay-panel" style="max-width:700px;">
       <h2>Gemini Prompt <span class="hint">— shared with the team, used to extract a Hayat edition's CSV from its PDF</span></h2>
-      <div class="field"><textarea id="prompt-text" rows="16" readonly style="font-family:monospace;font-size:12.5px;">Loading…</textarea></div>
+      <div class="field"><textarea id="prompt-text" rows="16" readonly style="font-family:monospace;font-size:var(--fs-1);">Loading…</textarea></div>
       <div id="prompt-result" class="hint" style="min-height:1.4em;"></div>
       <div class="btn-row" style="justify-content:flex-end;">
         <button class="btn secondary" id="prompt-copy">Copy to clipboard</button>

@@ -3,7 +3,7 @@
 // admins see every message and can reply + dismiss. Everything stays in chat_messages
 // forever - "dismiss" is a soft flag hiding a row from the admin's default list, not a delete.
 
-import { displayLogin, nameMapForIds, sb, State, esc, canReviewApplications, withStatus, labelOf, confirmPopup } from './core.js?v=20261230195046';
+import { displayLogin, nameMapForIds, sb, State, esc, canReviewApplications, withStatus, labelOf, confirmPopup } from './core.js?v=20261230201456';
 
 // Report types are admin-editable from Options ("Report type" list) - see OPTION_LIST_NAMES
 // in core.js and 55_report_types.sql for the seed. Read fresh each time rather than cached in
@@ -42,7 +42,7 @@ export async function renderAdminMessagesView(main) {
           <select id="msg-filter-type"><option value="">All</option>${reportTypes().map(([c, l]) => `<option value="${c}">${l}</option>`).join('')}</select>
         </div>
         <div class="field"><label>Document ID</label><input id="msg-filter-docid" type="number" min="1"></div>
-        <div class="field"><label>&nbsp;</label><label style="text-transform:none;font-size:13px;"><input id="msg-filter-dismissed" type="checkbox" style="width:auto;"> Show dismissed</label></div>
+        <div class="field"><label>&nbsp;</label><label style="text-transform:none;font-size:var(--fs-1);"><input id="msg-filter-dismissed" type="checkbox" style="width:auto;"> Show dismissed</label></div>
       </div>
       <div class="grid-wrap"><table class="grid" id="msg-grid">
         <thead><tr><th>Date/time</th><th>User</th><th>Type</th><th>Doc ID</th><th>Message</th><th>Reply</th><th></th><th></th><th>Led to a correction</th></tr></thead>

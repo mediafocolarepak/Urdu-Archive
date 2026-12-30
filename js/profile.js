@@ -5,8 +5,9 @@
 // reviewed. Deliberately does not import from collaboration.js (project convention: modules
 // only import from core.js), so the skill-chip rendering is duplicated here in small form.
 
-import { renderMyRecordings } from './readings.js?v=20261230195046';
-import { confirmPopup, passwordProblem, sb, State, esc, withStatus, labelOf, optionsHtml, logEntriesHtml, dateOfBirthFieldsHtml, readDateOfBirth, displayLogin, PHONE_LOGIN_DOMAIN, TEXT_SIZES, COLOUR_CHOICES, displayPrefs, saveDisplayPrefs } from './core.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { renderMyRecordings } from './readings.js?v=20261230201456';
+import { confirmPopup, passwordProblem, sb, State, esc, withStatus, labelOf, optionsHtml, logEntriesHtml, dateOfBirthFieldsHtml, readDateOfBirth, displayLogin, PHONE_LOGIN_DOMAIN, TEXT_SIZES, COLOUR_CHOICES, displayPrefs, saveDisplayPrefs } from './core.js?v=20261230201456';
 
 const ACADEMIC_LEVELS = [
   ['HIGH_SCHOOL', 'High school'],
@@ -54,12 +55,12 @@ export async function renderMyProfileView(main) {
       </div>
       <details class="subpanel profile-section" open><summary>Personal details</summary><div id="profile-demographics"></div></details>
       ${role === 'user' ? '' : `<div class="field-grid wide" style="margin:16px 0;">
-        <div class="field"><label>Role</label><div style="font-size:16px;padding:4px 0;">${esc(ROLE_LABEL[role] || role)}</div></div>
-        <div class="field"><label>Qualifications</label><div style="font-size:16px;padding:4px 0;">${myQualLabels.map(esc).join(', ') || '—'}</div></div>
-        ${reservedAccess ? '<div class="field"><label>Reserved documents</label><div style="font-size:16px;padding:4px 0;">You can read them</div></div>' : ''}
+        <div class="field"><label>Role</label><div style="font-size:var(--fs-3);padding:4px 0;">${esc(ROLE_LABEL[role] || role)}</div></div>
+        <div class="field"><label>Qualifications</label><div style="font-size:var(--fs-3);padding:4px 0;">${myQualLabels.map(esc).join(', ') || '—'}</div></div>
+        ${reservedAccess ? '<div class="field"><label>Reserved documents</label><div style="font-size:var(--fs-3);padding:4px 0;">You can read them</div></div>' : ''}
       </div>`}
       <div id="profile-thanks"></div>
-      <details class="subpanel profile-section" id="profile-recordings" ${State.profileFocus === 'recordings' ? 'open' : ''}><summary>&#127908; My recordings</summary><div id="profile-recordings-body" style="margin-top:8px;"><div class="hint">Loading...</div></div></details>
+      <details class="subpanel profile-section" id="profile-recordings" ${State.profileFocus === 'recordings' ? 'open' : ''}><summary><span>${ico('mic')} My recordings</span></summary><div id="profile-recordings-body" style="margin-top:8px;"><div class="hint">Loading...</div></div></details>
       <div class="subpanel" id="profile-display"></div>
       ${role === 'operator' ? '<details class="subpanel profile-section"><summary>Experience and availability</summary><div id="profile-editable"></div></details>' : ''}
       <details class="subpanel profile-section"><summary>Change my password</summary>
@@ -225,11 +226,11 @@ function renderEditable(box, profile, skillList, storedSkills, otherSkills, user
         <button class="btn secondary" id="profile-edit-btn">Edit</button>
       </div>
       <div class="field-grid wide">
-        <div class="field"><label>Academic level</label><div style="font-size:16px;padding:4px 0;">${esc(labelOf(ACADEMIC_LEVELS, profile.academic_level)) || '—'}</div></div>
-        <div class="field"><label>Availability</label><div style="font-size:16px;padding:4px 0;">${esc(profile.availability) || '—'}</div></div>
-        <div class="field" style="grid-column:1/-1;"><label>Relevant experience</label><div style="font-size:16px;padding:4px 0;white-space:pre-wrap;">${esc(profile.experience) || '—'}</div></div>
-        <div class="field" style="grid-column:1/-1;"><label>Skills</label><div style="font-size:16px;padding:4px 0;">${storedSkills.map(esc).join(', ') || '—'}</div></div>
-        <div class="field" style="grid-column:1/-1;"><label>Why do you like to be part of our team?</label><div style="font-size:16px;padding:4px 0;white-space:pre-wrap;">${esc(profile.motivation) || '—'}</div></div>
+        <div class="field"><label>Academic level</label><div style="font-size:var(--fs-3);padding:4px 0;">${esc(labelOf(ACADEMIC_LEVELS, profile.academic_level)) || '—'}</div></div>
+        <div class="field"><label>Availability</label><div style="font-size:var(--fs-3);padding:4px 0;">${esc(profile.availability) || '—'}</div></div>
+        <div class="field" style="grid-column:1/-1;"><label>Relevant experience</label><div style="font-size:var(--fs-3);padding:4px 0;white-space:pre-wrap;">${esc(profile.experience) || '—'}</div></div>
+        <div class="field" style="grid-column:1/-1;"><label>Skills</label><div style="font-size:var(--fs-3);padding:4px 0;">${storedSkills.map(esc).join(', ') || '—'}</div></div>
+        <div class="field" style="grid-column:1/-1;"><label>Why do you like to be part of our team?</label><div style="font-size:var(--fs-3);padding:4px 0;white-space:pre-wrap;">${esc(profile.motivation) || '—'}</div></div>
       </div>`;
     document.getElementById('profile-edit-btn').addEventListener('click', () => { editing = true; renderEditable(box, profile, skillList, storedSkills, otherSkills, userId, main); });
     return;
@@ -330,7 +331,7 @@ async function renderThanksBox(box, pathCertificates) {
       <h3>Tokens of appreciation and certificates <span class="count-badge">${esc(t.total)} tokens</span></h3>
       <p class="hint">A thank-you for what you give the archive outside tasks. They are a sign of gratitude, never money.${t.waiting ? ` ${t.waiting === 1 ? 'One of your gifts is' : esc(t.waiting) + ' of your gifts are'} waiting to be counted.` : ''}${t.next_milestone ? ` ${esc(t.next_milestone - t.total)} more to your next certificate.` : ''}</p>
       ${t.encouragement ? `<div class="note" dir="auto" style="margin:8px 0;">${esc(t.encouragement)}</div>` : ''}
-      ${t.minor ? '' : `<label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:13px;margin:8px 0;">
+      ${t.minor ? '' : `<label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);margin:8px 0;">
         <input type="checkbox" id="tok-consent" ${t.consent ? 'checked' : ''} style="width:auto;"> Thank me by name in the monthly thanks, in the app and in Hayat</label>`}
       ${pathCertificatesHtml(pathCertificates)}
       ${certificates.length ? `<h3>Your certificates</h3>${certificates.map((c, i) => `
@@ -377,5 +378,5 @@ function printCertificate(c, name) {
 // The certificates of the formation paths (formation_certificates), one line each.
 function pathCertificatesHtml(rows) {
   if (!rows.length) return '';
-  return `<div class="thanks-path-certs">${rows.map(c => `<div class="thanks-cert">&#127891; <span dir="auto">${esc(c.formation_paths?.title) || 'Formation path'}</span> <span class="hint">&middot; ${esc((c.issued_at || '').slice(0, 10))} &middot; code ${esc(c.certificate_code)}</span></div>`).join('')}</div>`;
+  return `<div class="thanks-path-certs">${rows.map(c => `<div class="thanks-cert">${ico('certificate')} <span dir="auto">${esc(c.formation_paths?.title) || 'Formation path'}</span> <span class="hint">&middot; ${esc((c.issued_at || '').slice(0, 10))} &middot; code ${esc(c.certificate_code)}</span></div>`).join('')}</div>`;
 }

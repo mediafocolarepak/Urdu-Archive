@@ -7,12 +7,13 @@
 // un'operazione tecnica). RLS impedisce di toccare un task preso da qualcun altro (vedi
 // 34_task_store.sql) - i pulsanti qui sotto rispecchiano solo quel vincolo, non lo sostituiscono.
 
-import { helpLinkHtml, popupShell, showGoodPracticesModal, sb, State, esc, today, canWrite, canReviewApplications, isAdmin, withStatus, nameMapForEmails, optionsHtml, labelOf, BUCKET, downloadInpFromGDrive, getDriveAccessToken, uploadInpToGDrive, computeFileName, uniqueFileName, nextDocumentId, confirmPopup, promptPopup, nameMapForIds, authorNames, errorText, archiveFileEnding, asArchiveFile, ARCHIVE_FILE_MAX } from './core.js?v=20261230195046';
-import { documentSources, fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { helpLinkHtml, popupShell, showGoodPracticesModal, sb, State, esc, today, canWrite, canReviewApplications, isAdmin, withStatus, nameMapForEmails, optionsHtml, labelOf, BUCKET, downloadInpFromGDrive, getDriveAccessToken, uploadInpToGDrive, computeFileName, uniqueFileName, nextDocumentId, confirmPopup, promptPopup, nameMapForIds, authorNames, errorText, archiveFileEnding, asArchiveFile, ARCHIVE_FILE_MAX } from './core.js?v=20261230201456';
+import { documentSources, fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261230201456';
 
 function isOverdue(t) { return t.status === 'claimed' && t.due_date && t.due_date < today(); }
 function formatDate(d) { return d ? esc(d) : '—'; }
-function taskIdBadge(t) { return `<span style="position:absolute;top:10px;right:14px;font-size:12px;color:var(--muted,#666);">Task ID N. <b>${esc(t.id)}</b></span>`; }
+function taskIdBadge(t) { return `<span style="position:absolute;top:10px;right:14px;font-size:var(--fs-1);color:var(--ink-soft);">Task ID N. <b>${esc(t.id)}</b></span>`; }
 function relativeDate(iso) {
   if (!iso) return '—';
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -37,13 +38,13 @@ function stateHtml(t) {
   const days = n => `${n} day${n === 1 ? '' : 's'}`;
   if (t.status === 'claimed' && t.due_date) {
     const d = daysTo(t.due_date);
-    if (d < 0) return st('red', '&#9888;', `Overdue by ${days(-d)}`);
-    if (d === 0) return st('amber', '&#9200;', 'Due today');
-    if (d <= (State.policyValues?.task_near_due_days ?? NEAR_DUE_DAYS)) return st('amber', '&#9200;', `Due in ${days(d)}`);
-    return st('blue', '&#9998;', `In progress, due in ${days(d)}`);
+    if (d < 0) return st('red', ico('warning'), `Overdue by ${days(-d)}`);
+    if (d === 0) return st('amber', ico('clock'), 'Due today');
+    if (d <= (State.policyValues?.task_near_due_days ?? NEAR_DUE_DAYS)) return st('amber', ico('clock'), `Due in ${days(d)}`);
+    return st('blue', ico('pencil'), `In progress, due in ${days(d)}`);
   }
-  if (t.status === 'claimed') return st('blue', '&#9998;', 'In progress');
-  if (t.status === 'submitted') return st('violet', '&#8987;', 'Waiting for review');
+  if (t.status === 'claimed') return st('blue', ico('pencil'), 'In progress');
+  if (t.status === 'submitted') return st('violet', ico('wait'), 'Waiting for review');
   if (t.status === 'approved') return st('green', '&#10003;', 'Approved');
   if (t.status === 'published') return st('green', '&#10003;', t.review_verdict === 'ok_but' ? 'Approved, with a remark' : 'Approved and closed');
   if (t.status === 'rejected') return st('red', '&#10005;', 'Not accepted');
@@ -339,7 +340,7 @@ async function renderMyDesk(main, t, user) {
       step(1, got ? 'done' : 'now', 'Get the file', `<div class="btn-row"><button class="btn ${got ? 'secondary' : ''}" data-get>${got ? 'Get it again' : 'Get the file'}</button></div>`),
       step(2, draft ? 'done' : got ? 'now' : 'later', name, `<div class="hint">${how}</div>`),
       step(3, draft ? 'done' : got ? 'now' : 'later', 'Upload your file', draft
-        ? `<div class="desk-file"><span aria-hidden="true">&#128196;</span><div><b>Your ${fileName} is here</b></div></div><div class="btn-row"><button class="btn secondary" data-see>Look at it</button><label class="btn secondary" style="cursor:pointer;">Replace it<input type="file" data-file accept=".inp,.doc,.docx,.pdf" hidden></label></div>`
+        ? `<div class="desk-file"><span aria-hidden="true">${ico('file')}</span><div><b>Your ${fileName} is here</b></div></div><div class="btn-row"><button class="btn secondary" data-see>Look at it</button><label class="btn secondary" style="cursor:pointer;">Replace it<input type="file" data-file accept=".inp,.doc,.docx,.pdf" hidden></label></div>`
         : `<div class="desk-drop" data-drop><div class="desk-drop-drag">Drag your file here, or</div><label class="btn ${got ? '' : 'secondary'}" style="cursor:pointer;">Choose the file<input type="file" data-file accept=".inp,.doc,.docx,.pdf" hidden></label><div class="hint">${kinds}</div></div>`),
       step(4, draft ? 'now' : 'later', 'Send for review', `<div class="hint">After this you cannot change it.</div><div class="btn-row"><button class="btn big-btn" data-send ${draft ? '' : 'disabled'}>Send for review</button></div>`),
     ] : [
@@ -437,7 +438,7 @@ function openNewTaskPopup(operators) {
       <div class="field"><label>Extra credits <span class="hint">(difficulty/urgency bonus, optional)</span></label><input id="task-new-extra-credits" type="number" value="0"></div>
       <div class="field" id="task-new-extra-note-field" style="display:none;grid-column:1/-1;"><label>Why the extra credits? <span class="hint">(required if not zero)</span></label><select id="task-new-extra-note">${optionsHtml(State.optionListsByName.extra_credit_reason || [], '', true)}</select></div>
       <div class="field" id="task-new-extra-approval-hint" style="display:none;grid-column:1/-1;"><span class="hint">This amount is above the Coordination-lead approval threshold - the task can be created, claimed and worked as usual, but can't be given a passing review verdict (its credits can't be paid out) until the Coordination lead approves it.</span></div>
-      <div class="field" style="grid-column:1/-1;"><label>Total credits</label><div id="task-new-total-credits" style="font-size:14px;font-weight:600;padding:4px 0;">0</div></div>
+      <div class="field" style="grid-column:1/-1;"><label>Total credits</label><div id="task-new-total-credits" style="font-size:var(--fs-1);font-weight:600;padding:4px 0;">0</div></div>
       <div class="field"><label>Assign directly to <span class="hint">(optional — otherwise left open to claim; list narrows to who's qualified once a category is picked)</span></label>
         <select id="task-new-assignee"></select>
       </div>
@@ -582,9 +583,9 @@ async function toggleLedger(user) {
   box.innerHTML = `
     <div class="panel">
       <div class="field-grid">
-        <div class="field"><label>Earned</label><div style="font-size:20px;font-weight:600;">${esc(earned)}</div></div>
-        <div class="field"><label>In progress <span class="hint">(if approved)</span></label><div style="font-size:20px;font-weight:600;">${esc(inProgress)}</div></div>
-        <div class="field"><label>Of tasks closed <span class="hint">(not a payment)</span></label><div style="font-size:20px;font-weight:600;">${esc(redeemedTotal)}</div></div>
+        <div class="field"><label>Earned</label><div style="font-size:var(--fs-5);font-weight:600;">${esc(earned)}</div></div>
+        <div class="field"><label>In progress <span class="hint">(if approved)</span></label><div style="font-size:var(--fs-5);font-weight:600;">${esc(inProgress)}</div></div>
+        <div class="field"><label>Of tasks closed <span class="hint">(not a payment)</span></label><div style="font-size:var(--fs-5);font-weight:600;">${esc(redeemedTotal)}</div></div>
       </div>
     </div>`;
 }
@@ -863,7 +864,7 @@ async function renderReviewPage(main, id) {
   }
   const sources = await documentSources(t.document_id);
   if (t.candidate_document_id) sources.unshift(fileSource('mine', 'The file', async () => (await withStatus(sb.rpc('get_review_document', { p_document_id: t.candidate_document_id })))[0]?.draft_inp_path || null));
-  const work = `${infoCard(t, `<span class="st st-violet"><span aria-hidden="true">&#128065;</span> Sent ${esc(relativeDate(t.submitted_at))}</span>`)}
+  const work = `${infoCard(t, `<span class="st st-violet"><span aria-hidden="true">${ico('eye')}</span> Sent ${esc(relativeDate(t.submitted_at))}</span>`)}
     <div class="btn-row">${sources.length ? '<button class="btn secondary desk-open-doc desk-phone">Look at the file</button>' : ''}${t.candidate_document_id ? '<button class="btn secondary" id="review-download">Download the file</button>' : ''}</div>
     <div class="panel">
       <fieldset class="desk-choices"><legend>Your decision</legend>${VERDICTS.map(([v, l, text, tone]) => `<label class="desk-choice st-${tone}"><input type="radio" name="verdict" value="${v}"><span><b>${l}</b><span class="hint">${text}</span></span></label>`).join('')}</fieldset>
@@ -1051,7 +1052,7 @@ async function renderBudgetView(body) {
   const used = openCredits + inProgressCredits + toRedeemCredits + redeemedCredits;
   const available = budget - used;
 
-  const tile = (label, value) => `<div class="field"><label>${label}</label><div style="font-size:20px;font-weight:600;">${esc(value)}</div></div>`;
+  const tile = (label, value) => `<div class="field"><label>${label}</label><div style="font-size:var(--fs-5);font-weight:600;">${esc(value)}</div></div>`;
   body.innerHTML = `
     <div class="panel">
       <div class="field-grid">

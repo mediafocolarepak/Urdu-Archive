@@ -3,11 +3,12 @@
 // review. A recording stays on the phone (IndexedDB) until the server has confirmed it, so a phone call
 // or a closed page doesn't lose it. The database is the real gate: this module collects and shows.
 
+import { ico } from './icons.js?v=20261230201456';
 import { quiet,
   sb, State, esc, withStatus, labelOf, isAdmin, isCoordinator, isDeptMember, AUDIO_BUCKET, AUDIO_FORMATS,
   audioFileProblem, audioDurationOf, mountAudioPlayer, eraseMyAudioFiles,
   helpLinkHtml, confirmPopup, promptPopup
-} from './core.js?v=20261230195046';
+} from './core.js?v=20261230201456';
 
 // AAC in MP4 first, the likeliest to play on every phone; plain 'audio/mp4' can hold Opus, as in Chrome.
 const RECORD_FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -176,7 +177,7 @@ export async function renderMyRecordings(box) {
   if (!box.isConnected) return;
   const nothing = !d.readings.length && !d.held.length && !d.consented;
   box.innerHTML = `
-    ${nothing ? '<p class="hint" style="margin-top:0;">You have no recordings yet. To give your voice to a text, open it in the Library and press &#127908; Record reading.</p>' : ''}
+    ${nothing ? '<p class="hint" style="margin-top:0;">You have no recordings yet. To give your voice to a text, open it in the Library and press ' + ico('mic') + ' Record reading.</p>' : ''}
     ${d.readings.map(r => `
       <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
         <div style="font-weight:600;" dir="auto">${esc(r.title) || '<span class="hint">(no title)</span>'}</div>
@@ -184,8 +185,8 @@ export async function renderMyRecordings(box) {
         ${r.decision_note ? `<p style="white-space:pre-wrap;margin:6px 0;" dir="auto"><b>From who listened:</b> ${esc(r.decision_note)}</p>` : ''}
         <div class="rd-player"></div>
         <div class="btn-row">
-          ${r.path ? '<button class="btn secondary rd-play">&#128266; Listen</button>' : ''}
-          ${r.status === 'to_correct' ? '<button class="btn rd-again">&#127908; Record again</button>' : ''}
+          ${r.path ? '<button class="btn secondary rd-play">' + ico('sound') + ' Listen</button>' : ''}
+          ${r.status === 'to_correct' ? '<button class="btn rd-again">' + ico('mic') + ' Record again</button>' : ''}
           ${r.status === 'submitted' ? `<button class="btn secondary rd-remind" ${r.reminder_allowed ? '' : 'disabled'}>Send a reminder</button>` : ''}
         </div>
         ${r.status === 'submitted' && !r.reminder_allowed ? `<div class="hint">A reminder can be sent from ${esc(dateOf(r.next_reminder_at))}.</div>` : ''}
@@ -195,7 +196,7 @@ export async function renderMyRecordings(box) {
         <div class="subpanel" data-held="${esc(h.document_id)}" style="margin-top:12px;">
           <div style="font-weight:600;" dir="auto">${esc(h.title)}</div>
           <div class="hint">${docNumber(h.document_id)}${esc(labelOf(State.langs, h.language))} &middot; yours until ${esc(dateOf(h.expires_at))}</div>
-          <div class="btn-row"><button class="btn rd-record">&#127908; Record</button><button class="btn secondary rd-release">Let it go</button></div>
+          <div class="btn-row"><button class="btn rd-record">${ico('mic')} Record</button><button class="btn secondary rd-release">Let it go</button></div>
         </div>`).join('')}` : ''}
     ${d.consented ? `<h4 style="margin:16px 0 0;">Your consent</h4>
       <p class="hint" style="margin-top:4px;">You can change your mind at any time. Your readings are removed at once and their files erased.</p>
@@ -363,7 +364,7 @@ async function renderRecorder(main, documentId, state) {
         <input id="rc-file" type="file" accept=".mp3,.m4a,.mp4,.aac,.ogg,.opus,.webm,audio/*" style="margin-top:6px;">
       </div>
     </div>
-    <div class="panel"><div dir="auto" class="${readingTextClass(doc.language)}" style="font-size:24px;" id="rc-text">${esc(texts[0]?.body)}</div></div>
+    <div class="panel"><div dir="auto" class="${readingTextClass(doc.language)}" style="font-size:var(--fs-7);" id="rc-text">${esc(texts[0]?.body)}</div></div>
     <div class="panel" id="rc-controls" style="position:sticky;bottom:0;z-index:5;margin-bottom:0;padding:10px 14px;"></div>`;
 
   document.getElementById('rc-back').addEventListener('click', leaveRecorder);
@@ -372,7 +373,7 @@ async function renderRecorder(main, documentId, state) {
   const showIdle = () => {
     controls.innerHTML = format
       // One low row (Owner's request, 2026-12-01: the big round button left too little room for the text on a phone).
-      ? '<div class="record-row"><span class="rd-step-num" aria-hidden="true">2</span><button class="record-round" id="rc-start" aria-label="Start recording"><span aria-hidden="true">&#127908;</span>Record</button><div class="hint">Pause between paragraphs if you like. Keep the screen on.</div></div>'
+      ? '<div class="record-row"><span class="rd-step-num" aria-hidden="true">2</span><button class="record-round" id="rc-start" aria-label="Start recording"><span aria-hidden="true">' + ico('mic') + '</span>Record</button><div class="hint">Pause between paragraphs if you like. Keep the screen on.</div></div>'
       : '';
     document.getElementById('rc-start')?.addEventListener('click', startTake);
   };
@@ -422,10 +423,10 @@ async function renderRecorder(main, documentId, state) {
     active = session;
     controls.innerHTML = `
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-        <span id="rc-timer" style="font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;">0:00</span>
+        <span id="rc-timer" style="font-size:var(--fs-7);font-weight:600;font-variant-numeric:tabular-nums;">0:00</span>
         <span class="voice-dot" aria-hidden="true"></span>
         <button class="btn secondary big-btn" id="rc-pause">Pause</button>
-        <button class="btn big-btn" id="rc-stop">&#9209; Finish</button>
+        <button class="btn big-btn" id="rc-stop">${ico('stop')} Finish</button>
       </div>
       <div id="rc-rec-note" class="hint" role="status">Recording.</div>`;
     document.getElementById('rc-pause').addEventListener('click', e => {
@@ -590,7 +591,7 @@ async function renderQueue(main, body) {
           <div style="font-weight:600;" dir="auto">${esc(r.title)}</div>
           <div class="hint">${docNumber(r.source_document_id)}${esc(labelOf(State.langs, r.language))}${r.duration ? ` &middot; ${esc(r.duration)}` : ''} &middot; waiting ${r.days_waiting === 0 ? 'since today' : `${esc(r.days_waiting)} day${r.days_waiting === 1 ? '' : 's'}`}</div>
           <div>
-            ${r.overdue ? '<span class="count-badge" style="padding:1px 6px;background:var(--danger);color:#fff;">Over 7 days</span>' : ''}
+            ${r.overdue ? '<span class="count-badge" style="padding:1px 6px;background:var(--danger);color:var(--danger-ink);">Over 7 days</span>' : ''}
             ${r.reminder_count ? '<span class="count-badge" style="padding:1px 6px;">Reminder sent</span>' : ''}
             ${r.claimed_by_me ? '<span class="count-badge" style="padding:1px 6px;">You have taken it</span>' : ''}
             ${r.claimed_by_other ? '<span class="count-badge" style="padding:1px 6px;">Someone else has it</span>' : ''}
@@ -624,7 +625,7 @@ async function renderListen(main, id) {
         </div>` : ''}
       ${d.can_review && d.status === 'submitted' && !canDecide ? '<p class="hint">Someone else has taken this. It comes back to the queue after 48 hours if they don\'t decide.</p>' : ''}
     </div>
-    <div class="panel"><div dir="auto" class="${readingTextClass(d.language)}" style="font-size:22px;">${esc(d.source_body)}</div></div>`;
+    <div class="panel"><div dir="auto" class="${readingTextClass(d.language)}" style="font-size:var(--fs-6);">${esc(d.source_body)}</div></div>`;
   if (d.path) mountAudioPlayer(document.getElementById('rl-player'), { path: d.path }, false);
   document.getElementById('rl-back').addEventListener('click', () => renderReadingsView(main));
   const reload = () => renderListen(main, id);

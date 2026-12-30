@@ -1,5 +1,5 @@
-import { sb, State, esc, canCatalogue, labelOf, optionsHtml, withStatus, mergeWorks, likeSafe, DASH_ROW_LIMIT, downloadFromGDrive, BUCKET } from './core.js?v=20261230195046';
-import { renderDocDetail } from './docdetail.js?v=20261230195046';
+import { sb, State, esc, canCatalogue, labelOf, optionsHtml, withStatus, mergeWorks, likeSafe, DASH_ROW_LIMIT, downloadFromGDrive, BUCKET } from './core.js?v=20261230201456';
+import { renderDocDetail } from './docdetail.js?v=20261230201456';
 
 export function rankByDateProximity(refDate, refs, dateField) {
   // Ranks by closeness to refDate, but never drops a candidate just because it (or
@@ -205,7 +205,7 @@ function renderCandidates(list, doc) {
   box.innerHTML = list.map((r, i) => {
     const sameVariant = r.source === doc.source && r.language === doc.language;
     return `<div class="panel" style="margin-bottom:8px;padding:10px;">
-      <div style="font-size:13px;">${esc(candidateLabel(r))}${sameVariant ? ' <span class="hint">(same source/language - more likely a duplicate than a translation)</span>' : ''}</div>
+      <div style="font-size:var(--fs-1);">${esc(candidateLabel(r))}${sameVariant ? ' <span class="hint">(same source/language - more likely a duplicate than a translation)</span>' : ''}</div>
       <div class="btn-row" style="margin-top:6px;">
         <button class="btn secondary" data-open="${i}" style="padding:4px 10px;">Open Document</button>
         <button class="btn" data-i="${i}" style="padding:4px 10px;">Same document — merge</button>

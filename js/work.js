@@ -2,7 +2,8 @@
 // spiritual home, the same for everyone and silent; here are the things to do, what waits for others, the tools, the credits
 // and the notices of the team. The sections that serve both places appear in both, each with its own dress (core.js quiet()).
 
-import { sb, State, esc, today, isDeptLead, isAnyDeptLead, standingHtml, showGoodPracticesModal, openTranslatePopup } from './core.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, State, esc, today, isDeptLead, isAnyDeptLead, standingHtml, showGoodPracticesModal, openTranslatePopup } from './core.js?v=20261230201456';
 
 const quietly = promise => Promise.resolve(promise).then(r => (r && !r.error ? r.data : null), () => null);
 
@@ -29,20 +30,20 @@ export async function loadWork() {
   for (const t of (mine || []).filter(x => x.status === 'claimed').sort((a, b) => ((a.due_date || '9') < (b.due_date || '9') ? -1 : 1))) {
     const d = t.due_date ? days(t.due_date) : null;
     const late = d !== null && d < 0, soon = d !== null && d >= 0 && d <= (State.policyValues.task_near_due_days ?? 3);
-    todo.push({ rank: late ? 0 : soon ? 2 : 3, tone: late ? 'red' : soon ? 'amber' : 'blue', sign: late ? '&#9888;' : soon ? '&#9200;' : '&#9998;',
+    todo.push({ rank: late ? 0 : soon ? 2 : 3, tone: late ? 'red' : soon ? 'amber' : 'blue', sign: late ? ico('warning') : soon ? ico('clock') : ico('pencil'),
       state: late ? `Overdue by ${n(-d, 'day', 'days')}` : d === 0 ? 'Due today' : soon ? `Due in ${n(d, 'day', 'days')}` : d === null ? 'In progress' : `In progress, due in ${n(d, 'day', 'days')}`,
       title: t.title, note: 'Task', action: 'Continue', open: () => window.__renderTab('tasks', 'work', 'task/' + t.id) });
   }
   for (const s of (submissions || []).filter(x => x.status === 'to_correct')) {
-    todo.push({ rank: 1, tone: 'red', sign: '&#8617;', state: 'To correct', title: s.title || 'Your proposal', note: s.decision_note || 'Your proposal', action: 'Correct',
+    todo.push({ rank: 1, tone: 'red', sign: ico('back'), state: 'To correct', title: s.title || 'Your proposal', note: s.decision_note || 'Your proposal', action: 'Correct',
       open: () => { State.proposalOpen = s.id; window.__renderTab('proposals', 'work'); } });
   }
   const rc = (readCounts && readCounts[0]) || {}, sc = (subCounts && subCounts[0]) || {};
-  if (rc.to_rerecord) todo.push({ rank: 1, tone: 'red', sign: '&#8617;', state: 'To record again', title: n(rc.to_rerecord, 'reading of yours', 'readings of yours'), note: 'My Profile → My recordings', action: 'Open', open: () => { State.profileFocus = 'recordings'; window.__renderTab('profile'); } });
-  if ((taskReviews || []).length) todo.push({ rank: 4, tone: 'violet', sign: '&#128065;', state: 'For you to review', title: n(taskReviews.length, 'task', 'tasks'), note: '', action: 'Review', open: goTasks('review') });
-  if (sc.to_review) todo.push({ rank: 4, tone: sc.overdue ? 'red' : 'violet', sign: '&#128065;', state: 'For you to review', title: n(sc.to_review, 'proposal', 'proposals'), note: sc.overdue ? `${sc.overdue} for over 7 days` : '', action: 'Review', open: () => { State.proposalsTab = 'queue'; window.__renderTab('proposals', 'work'); } });
-  if (rc.to_listen) todo.push({ rank: 5, tone: 'violet', sign: '&#128266;', state: 'For you to listen to', title: n(rc.to_listen, 'reading', 'readings'), note: '', action: 'Listen', open: () => { State.readingsTab = 'listen'; window.__renderTab('readings', 'work'); } });
-  if ((pending || []).length) todo.push({ rank: 5, tone: 'violet', sign: '&#128172;', state: 'Posts waiting', title: n(pending.length, 'post on your boards', 'posts on your boards'), note: '', action: 'Look', open: () => { State.boardsSelected = pending[0].board_code; window.__renderTab('boards', 'work'); } });
+  if (rc.to_rerecord) todo.push({ rank: 1, tone: 'red', sign: ico('back'), state: 'To record again', title: n(rc.to_rerecord, 'reading of yours', 'readings of yours'), note: 'My Profile → My recordings', action: 'Open', open: () => { State.profileFocus = 'recordings'; window.__renderTab('profile'); } });
+  if ((taskReviews || []).length) todo.push({ rank: 4, tone: 'violet', sign: ico('eye'), state: 'For you to review', title: n(taskReviews.length, 'task', 'tasks'), note: '', action: 'Review', open: goTasks('review') });
+  if (sc.to_review) todo.push({ rank: 4, tone: sc.overdue ? 'red' : 'violet', sign: ico('eye'), state: 'For you to review', title: n(sc.to_review, 'proposal', 'proposals'), note: sc.overdue ? `${sc.overdue} for over 7 days` : '', action: 'Review', open: () => { State.proposalsTab = 'queue'; window.__renderTab('proposals', 'work'); } });
+  if (rc.to_listen) todo.push({ rank: 5, tone: 'violet', sign: ico('sound'), state: 'For you to listen to', title: n(rc.to_listen, 'reading', 'readings'), note: '', action: 'Listen', open: () => { State.readingsTab = 'listen'; window.__renderTab('readings', 'work'); } });
+  if ((pending || []).length) todo.push({ rank: 5, tone: 'violet', sign: ico('chat'), state: 'Posts waiting', title: n(pending.length, 'post on your boards', 'posts on your boards'), note: '', action: 'Look', open: () => { State.boardsSelected = pending[0].board_code; window.__renderTab('boards', 'work'); } });
   todo.sort((a, b) => a.rank - b.rank);
 
   for (const t of (mine || []).filter(x => x.status === 'submitted')) waiting.push({ title: t.title, note: 'Task sent for review' });
@@ -110,7 +111,7 @@ export async function renderWorkView(main) {
           </div>`).join('') : '<div class="panel work-clear"><span aria-hidden="true">&#10003;</span> Nothing is waiting for you. Thank you!</div>'}
       </section>
       ${w.waiting.length ? `<details class="subpanel work-waiting" ${w.todo.length ? '' : 'open'}><summary>Waiting for others <span class="count-badge">${w.waiting.length}</span></summary>
-        ${w.waiting.map(x => `<div class="work-waiting-row"><span class="st st-violet"><span aria-hidden="true">&#8987;</span> ${esc(x.note)}</span><div dir="auto">${esc(x.title)}</div></div>`).join('')}</details>` : ''}
+        ${w.waiting.map(x => `<div class="work-waiting-row"><span class="st st-violet"><span aria-hidden="true">${ico('wait')}</span> ${esc(x.note)}</span><div dir="auto">${esc(x.title)}</div></div>`).join('')}</details>` : ''}
       <section>
         <h2 class="work-h">Tools${lead ? ` <span class="hint">you lead ${lead === 1 ? 'a department' : `${lead} departments`}</span>` : ''}</h2>
         <div class="work-tools">${tools.map(([key, title, note, colour], i) => `

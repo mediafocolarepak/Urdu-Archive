@@ -1,7 +1,8 @@
 // The small pieces My Department's screens share (phase 4, 2026-11-25): what state a thing is in, who did it, a table that
 // becomes cards on a phone, the choice of a person by name. People are shown by name, never by login.
 
-import { sb, State, esc, nameMapForIds, confirmPopup, promptPopup, errorText } from './core.js?v=20261230195046';
+import { ico } from './icons.js?v=20261230201456';
+import { sb, State, esc, nameMapForIds, confirmPopup, promptPopup, errorText } from './core.js?v=20261230201456';
 
 export const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 export const dash = '&mdash;';
@@ -28,8 +29,8 @@ export function agoText(iso) {
 // A sign and a word, never only a colour.
 export const st = (tone, sign, text) => `<span class="st st-${tone}"><span aria-hidden="true">${sign}</span> ${esc(text)}</span>`;
 export const OUTCOME = {
-  pending: ['violet', '&#8987;', 'Waiting'], approved: ['green', '&#10003;', 'Approved'],
-  rejected: ['red', '&#10005;', 'Not approved'], withdrawn: ['grey', '&#8617;', 'Taken back'],
+  pending: ['violet', ico('wait'), 'Waiting'], approved: ['green', '&#10003;', 'Approved'],
+  rejected: ['red', '&#10005;', 'Not approved'], withdrawn: ['grey', ico('back'), 'Taken back'],
 };
 export const outcomeHtml = status => st(...(OUTCOME[status] || ['grey', '&#8226;', status || '']));
 
