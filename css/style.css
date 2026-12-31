@@ -1632,7 +1632,7 @@ table.dep-table tbody tr { cursor: default; }
 .fw-langs { display: inline-flex; gap: 3px; }
 .fw-langs i { font-style: normal; font-size: var(--fs-1); font-weight: 700; border-radius: var(--r-1); padding: 1px 6px; border: 1px solid var(--st-green); color: var(--st-green); }
 .fw-task { white-space: nowrap; font-size: var(--fs-1); }
-.fw-print-head { display: none; }
+.fw-print-head, .fw-table .fw-found { display: none; }
 @media (max-width: 900px) {
   .fw-page { grid-template-columns: 1fr; }
   .fw-side { position: static; display: flex; gap: 6px; overflow-x: auto; }
@@ -1648,6 +1648,7 @@ table.dep-table tbody tr { cursor: default; }
   .fw-table-wrap { border: 0; overflow: visible; }
   .fw-table th, .fw-table td { padding: 4px 6px; font-size: 11.5px; border-bottom: 1px solid #bbb; }
   .fw-table tr { break-inside: avoid; }
+  .fw-table .fw-found { display: table-cell; min-width: 60px; }
   .fw-table .fw-ur { font-size: 14px; line-height: 1.8; }
   .fw-langs i { border: 1px solid #999; background: none; color: #000; }
 }

@@ -1,8 +1,8 @@
 // The small pieces My Department's screens share (phase 4, 2026-11-25): what state a thing is in, who did it, a table that
 // becomes cards on a phone, the choice of a person by name. People are shown by name, never by login.
 
-import { ico } from './icons.js?v=20261231073443';
-import { sb, State, esc, nameMapForIds, confirmPopup, promptPopup, errorText } from './core.js?v=20261231073443';
+import { ico } from './icons.js?v=20261231074429';
+import { sb, State, esc, nameMapForIds, confirmPopup, promptPopup, errorText } from './core.js?v=20261231074429';
 
 export const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 export const dash = '&mdash;';

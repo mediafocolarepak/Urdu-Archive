@@ -11,8 +11,8 @@
 //   qual:<CODE>                     holds that qualification
 //   board_editor                    looks after at least one board
 
-import { ico } from './icons.js?v=20261231073443';
-import { authorNames, sb, State, esc, isAdmin, withStatus, showOperatorIntro } from './core.js?v=20261231073443';
+import { ico } from './icons.js?v=20261231074429';
+import { authorNames, sb, State, esc, isAdmin, withStatus, showOperatorIntro } from './core.js?v=20261231074429';
 
 const SECTIONS = [
   ['use', { en: 'Use the archive', it: 'Usare l\'archivio', ur: 'آرکائیو کا استعمال' }],

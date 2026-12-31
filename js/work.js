@@ -2,8 +2,8 @@
 // spiritual home, the same for everyone and silent; here are the things to do, what waits for others, the tools, the credits
 // and the notices of the team. The sections that serve both places appear in both, each with its own dress (core.js quiet()).
 
-import { ico } from './icons.js?v=20261231073443';
-import { sb, State, esc, today, isDeptLead, isAnyDeptLead, standingHtml, showGoodPracticesModal, openTranslatePopup } from './core.js?v=20261231073443';
+import { ico } from './icons.js?v=20261231074429';
+import { sb, State, esc, today, isDeptLead, isAnyDeptLead, standingHtml, showGoodPracticesModal, openTranslatePopup } from './core.js?v=20261231074429';
 
 const quietly = promise => Promise.resolve(promise).then(r => (r && !r.error ? r.data : null), () => null);
 
@@ -85,7 +85,7 @@ function toolsFor(w) {
   if (State.isFormatore) tools.push(['formation', 'Formation Paths, to prepare', 'Write and look after the paths', 'formation', go('formation', () => { State.formationSelectedPathId = null; })]);
   if (State.myBoards.size) tools.push(['boards', 'Boards, to look after', some(c.pending, c.pending === 1 ? 'post waiting' : 'posts waiting') || 'Nothing is waiting', 'boards', go('boards')]);
   if (c.readings.to_listen) tools.push(['readings', 'Readings to listen to', some(c.readings.to_listen, 'waiting'), 'readings', go('readings', () => { State.readingsTab = 'listen'; })]);
-  if (isAnyDeptLead()) tools.push(['findwork', 'Find work to do', 'What is missing in the archive', 'work', go('findwork')]);
+  if (isAnyDeptLead() || State.isFormatore) tools.push(['findwork', 'Find work to do', 'What is missing in the archive', 'work', go('findwork')]);
   tools.push(['inpageconverter', 'InPage Converter', 'From InPage to Word and PDF', 'dept', go('inpageconverter')]);
   if (isAnyDeptLead()) tools.push(['received', 'What people shared', 'Read, thank, write back', 'share', go('sharewithus')]);
   tools.push(['sharewithus', 'Share with us', 'Tell the team, by voice or in writing', 'share', () => window.__renderTab('sharewithus', 'home')]);

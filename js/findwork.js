@@ -1,10 +1,10 @@
 // "Find work to do" (Owner's decisions, 2026-11-27): ready searches of what is missing in the archive, for Admin,
-// Coordinator and the leads of a department, to print, to download for Excel, and to turn into tasks. The searches are
+// Coordinator, the leads of a department and the people of Formation (204), to print, to download for Excel, and to turn into tasks. The searches are
 // read-only functions (186_find_work.sql) that use the rights of whoever asks: what a person cannot read is not listed.
 // "There" in a language means a typed text or a PDF in the same Work.
 
 import { sb, State, esc, labelOf, optionsHtml, withStatus, titleTrio, docDateLabel, yearOf, readPdfPageCount, popupShell,
-  alertPopup, canReviewApplications, getDisplayNameByEmail, today } from './core.js?v=20261231073443';
+  alertPopup, canReviewApplications, getDisplayNameByEmail, today } from './core.js?v=20261231074429';
 
 const SEARCHES = [
   { group: 'Languages', key: 'it-ur', name: 'Italian, not yet in Urdu', note: 'Documents to translate', kind: 'lang', has: 'ITA', missing: 'URD' },
@@ -13,6 +13,7 @@ const SEARCHES = [
   { group: 'Languages', key: 'lang', name: 'Another combination', note: 'Choose the languages', kind: 'lang', choose: true },
   { group: 'Periods', key: 'wol', name: 'Word of Life: missing months', note: 'Months between two dates', kind: 'wol' },
   { group: 'Texts', key: 'type', name: 'PDF without typed text', note: 'Texts to type', kind: 'texts', p: 'no_text', task: 'TYPING', verb: 'Type' },
+  { group: 'Texts', key: 'look', name: 'Texts to look for', note: 'No typed text yet: where to look', kind: 'texts', p: 'look_for', noTasks: 'Look for them first. When a text is found, load it, or give it to be typed from "PDF without typed text".' },
   { group: 'Texts', key: 'reread', name: 'Text not yet reread', note: 'Proof and finalize', kind: 'texts', p: 'not_reread', task: 'PROOFREAD', verb: 'Proofread' },
   { group: 'Texts', key: 'aloud', name: 'Ready to read aloud', note: 'No recording yet', kind: 'texts', p: 'read_aloud', noTasks: 'A reading is not a task: readers record these texts with Record reading, beside Read.' },
   { group: 'Catalogue', key: 'details', name: 'Missing details', note: 'Date, titles, author', kind: 'details', task: 'REVISION', verb: 'Complete the details' },
@@ -20,6 +21,8 @@ const SEARCHES = [
 ];
 const DETAILS = [['date', 'Date'], ['en_title', 'English title'], ['ur_title', 'Urdu title'], ['it_title', 'Italian title'], ['author', 'Author'], ['category', 'Category']];
 const SORTS = [['date', 'Date'], ['title', 'Title'], ['category', 'Category'], ['number', 'Number']];
+// "Texts to look for" can also be sorted by place: the same issue of Hayat, or files with near names, one after the other.
+const sortsOf = s => (s.p === 'look_for' ? [['place', 'Where to look'], ...SORTS] : SORTS);
 const LANG_SHORT = { URD: 'U', ITA: 'I', ENG: 'E' };
 const ACTIVE_TASK = ['open', 'claimed', 'submitted', 'approved'];
 const TASK_STATE = { open: 'open', claimed: 'taken', submitted: 'sent', approved: 'approved' };
@@ -27,7 +30,7 @@ const MONTH = ym => { const [y, m] = ym.split('-').map(Number); return new Date(
 const thisMonth = () => today().slice(0, 7);
 
 // Who may use it: the same rule as find_work_allowed() on the server.
-export function canFindWork() { return canReviewApplications() || State.myDepartments.some(d => d.is_lead); }
+export function canFindWork() { return canReviewApplications() || State.isFormatore || State.myDepartments.some(d => d.is_lead); }
 
 const st = () => (State.findWork ||= { key: 'it-ur', category: '', from: '', to: '', has: 'ENG', missing: 'URD', language: 'URD', source: '',
   what: 'en_title', sort: 'date', wolFrom: '1980-01', wolTo: thisMonth(), wolMissing: 'URD', rows: null, ran: '' });
@@ -62,6 +65,11 @@ async function runSearch(s, f) {
   if (s.kind === 'lang') {
     const has = s.choose ? f.has : s.has, missing = s.choose ? f.missing : s.missing;
     return fetchAll('find_missing_language', { p_has: has, p_missing: missing, p_category: cat });
+  }
+  if (s.p === 'look_for') {
+    // The note says if a PDF is there (1 or 0) and where to look: "1|Hayat 2001-04, page 7".
+    const rows = await fetchAll('find_texts_to_look_for', { p_language: f.language || null, p_category: cat });
+    return rows.map(d => ({ ...d, hasPdf: (d.note || '').startsWith('1'), place: (d.note || '').slice(2) }));
   }
   if (s.kind === 'texts') return fetchAll('find_texts', { p_kind: s.p, p_language: s.p === 'read_aloud' ? 'URD' : (f.language || null), p_category: cat });
   if (s.kind === 'details') return fetchAll('find_missing_details', { p_what: f.what, p_category: cat, p_language: f.language || null });
@@ -104,6 +112,7 @@ function sortRows(rows, how) {
     title: (a, b) => titleOf(a).localeCompare(titleOf(b), 'en', { sensitivity: 'base', numeric: true }) || a.document_id - b.document_id,
     category: (a, b) => labelOf(State.categories, a.category).localeCompare(labelOf(State.categories, b.category)) || dateKey(a).localeCompare(dateKey(b)) || a.document_id - b.document_id,
     number: (a, b) => a.document_id - b.document_id,
+    place: (a, b) => !a.place - !b.place || (a.place || '').localeCompare(b.place || '', 'en', { numeric: true }) || a.document_id - b.document_id,
   }[how] || ((a, b) => a.document_id - b.document_id);
   return [...rows].sort(by);
 }
@@ -136,6 +145,11 @@ function columnsFor(s, f) {
   if (s.kind === 'texts') {
     const length = ['Length', d => (d.char_count ? `${Math.max(1, Math.round(d.char_count / 1800))} p.` : esc(d.pages ?? '')), d => d.char_count || ''];
     const source = ['Source', d => esc(d.source || ''), d => d.source || ''];
+    if (s.p === 'look_for') return [num, title,
+      ['Where to look', d => (d.place ? esc(d.place) : '<span class="hint">By title and date</span>'), d => d.place || 'By title and date'],
+      ['There now', d => (d.hasPdf ? 'PDF' : 'Nothing'), d => (d.hasPdf ? 'PDF' : 'Nothing')], date, category,
+      ...(f.language ? [] : [['Language', d => esc(langName(d.language)), d => langName(d.language)]]),
+      ['Found', () => '', () => '']];
     return s.p === 'read_aloud' ? [num, date, title, category, source, length] : [num, date, title, category, ['Language', d => esc(langName(d.language)), d => langName(d.language)], source, pages, task];
   }
   if (s.kind === 'details') return [num, date, title, category, ['Language', d => esc(langName(d.language)), d => langName(d.language)], task];
@@ -147,7 +161,7 @@ function filtersHtml(s, f) {
   const sel = (id, label, list, value, empty) => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${optionsHtml(list, value, !!empty, empty || '')}</select></div>`;
   const year = (id, label, value) => `<div class="field fw-year"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" maxlength="4" placeholder="—" value="${esc(value)}"></div>`;
   const categories = sel('fw-category', 'Category', State.categories, f.category, 'All');
-  const sort = sel('fw-sort', 'Sort by', SORTS, f.sort);
+  const sort = sel('fw-sort', 'Sort by', sortsOf(s), f.sort);
   if (s.kind === 'wol') {
     return `<div class="field"><label for="fw-wol-from">From</label><input id="fw-wol-from" type="month" value="${esc(f.wolFrom)}"></div>
       <div class="field"><label for="fw-wol-to">To</label><input id="fw-wol-to" type="month" value="${esc(f.wolTo)}"></div>
@@ -177,14 +191,15 @@ function filtersText(s, f) {
   parts.push(`Category: ${f.category ? labelOf(State.categories, f.category) : 'All'}`);
   if (s.p === 'not_reread' && f.source) parts.push(`Source: ${f.source}`);
   if (s.kind === 'lang' && (f.from || f.to)) parts.push(`Years: ${f.from || '…'}–${f.to || '…'}`);
-  if (s.kind !== 'wol') parts.push(`Sorted by ${labelOf(SORTS, f.sort).toLowerCase()}`);
+  if (s.kind !== 'wol') parts.push(`Sorted by ${labelOf(sortsOf(s), f.sort).toLowerCase()}`);
   return parts.join(' · ');
 }
 
 export async function renderFindWorkView(main) {
-  if (!canFindWork()) { main.innerHTML = '<div class="empty-msg">This page is for Admins, Coordinators and the leads of a department.</div>'; return; }
+  if (!canFindWork()) { main.innerHTML = '<div class="empty-msg">This page is for Admins, Coordinators, the leads of a department and the people of Formation.</div>'; return; }
   const f = st();
   const s = searchOf(f.key);
+  if (!sortsOf(s).some(([k]) => k === f.sort)) f.sort = 'date';
   const canTask = canReviewApplications();
   const groups = [...new Set(SEARCHES.map(x => x.group))];
   main.innerHTML = `
@@ -204,7 +219,7 @@ export async function renderFindWorkView(main) {
     <style>@media print { @page { size: A4 landscape; margin: 12mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 10px sans-serif; } } }</style>`;
   main.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.key === f.key) return;
-    f.key = b.dataset.key; f.rows = null; f.ran = '';
+    f.key = b.dataset.key; f.sort = searchOf(f.key).p === 'look_for' ? 'place' : f.sort; f.rows = null; f.ran = '';
     renderFindWorkView(main);
   }));
   main.querySelector('#fw-show').addEventListener('click', async () => { readFilters(main, f); await show(main, s, f, canTask, true); });
@@ -237,10 +252,10 @@ async function show(main, s, f, canTask, fresh) {
       ${s.kind === 'wol' ? calendarHtml(rows.calendar, f.wolMissing) : ''}
       <div class="fw-count no-print"><b>${shownCount}</b> ${s.kind === 'wol' ? (shownCount === 1 ? 'month' : 'months') : 'found'}${s.kind === 'wol' ? ` without ${esc(langName(f.wolMissing))}` : ''}</div>
       ${shownCount ? `<div class="fw-table-wrap"><table class="fw-table">
-        <thead><tr>${tasksHere ? '<th class="fw-ck no-print"><input type="checkbox" id="fw-all" aria-label="Choose all"></th>' : ''}${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead>
+        <thead><tr>${tasksHere ? '<th class="fw-ck no-print"><input type="checkbox" id="fw-all" aria-label="Choose all"></th>' : ''}${cols.map(c => `<th${c[0] === 'Found' ? ' class="fw-found"' : ''}>${esc(c[0])}</th>`).join('')}</tr></thead>
         <tbody>${rows.map((r, i) => `<tr class="${r.task_id ? 'fw-has-task' : ''}${s.kind === 'wol' && !r.source ? '' : ' fw-open'}" data-i="${i}">
           ${tasksHere ? `<td class="fw-ck no-print">${free(r) ? `<input type="checkbox" data-ck="${esc(keyOf(r))}" checked aria-label="Choose">` : ''}</td>` : ''}
-          ${cols.map(c => `<td${c[0] === 'Title' ? ' class="fw-title"' : ` data-h="${esc(c[0])}"`}>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+          ${cols.map(c => `<td${c[0] === 'Title' ? ' class="fw-title"' : c[0] === 'Found' ? ' class="fw-found"' : ` data-h="${esc(c[0])}"`}>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="hint no-print">${tasksHere ? 'A row with a task already is not chosen. ' : ''}${s.kind === 'wol' ? 'A month opens the text to start from.' : 'A row opens the card of its document.'}${s.noTasks && canTask ? ' ' + esc(s.noTasks) : ''}</p>`
       : '<div class="empty-msg">Nothing is missing here. Thank you!</div>'}
       <div class="pf-bottom no-print"><span class="hint" id="fw-chosen"></span>

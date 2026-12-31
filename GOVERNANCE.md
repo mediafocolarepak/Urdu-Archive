@@ -1,7 +1,10 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.35 (2026-12-31) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.36 (2026-12-31) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.36:** "Texts to look for" in Find work to do (§5.22, migration 204): the documents without a typed text, with the place where
+to look for it. The people of Formation can open Find work to do, not only the leads.
 
 **What changed in v1.35:** the screens of the work (Owner's decision; migrations 201–202 only bring the Help guides up to date): the Overview and
 My work are lists, with what waits too long at the top; Messages are cards; Users has fewer columns; the Library of My work keeps five filters in
@@ -1144,16 +1147,19 @@ built: it is privacy-sensitive and is its own decision, not a side effect of a s
 
 ---
 
-### 5.22 Find work to do (migration 186)
+### 5.22 Find work to do (migrations 186, 204)
 
 Owner's decisions, 2026-11-27. Ready searches of what is missing in the archive, in four groups: **Languages** (Italian not yet
 in Urdu, Urdu without English, Urdu without the Italian original, any other pair), **Periods** (the months of the Word of Life
-without a given language, from January 1980, shown as a calendar), **Texts** (PDF without typed text, text not yet reread, Urdu
+without a given language, from January 1980, shown as a calendar), **Texts** (PDF without typed text, texts to look for, text not yet reread, Urdu
 text ready to read aloud without a recording) and **Catalogue** (missing details, possible duplicates).
 
-- **Who:** Admins and Coordinators (a tab, and a link at the top of Print Reports) and the leads of any department (My work).
+- **Who:** Admins and Coordinators (a tab, and a link at the top of Print Reports), the leads of any department and, since 204, everyone in Formation
+  (My work). The people of Formation who are not leads print and download; they do not make tasks.
   The server checks the same rule (`find_work_allowed`).
 - **What a person sees:** only what they may read. The searches are read-only functions run with the caller's rights.
+- **Texts to look for** (Owner's request, 2026-12-31): the documents without a typed text, with what is there now (a PDF or nothing) and where to
+  look in the local and paper archives: the issue and page of Hayat, or the name of the InPage file. The printed list has a column to mark what is found.
 - **A language is there** when a version of the same Work has a typed text or a PDF; a version with only its title is missing.
 - **Lists:** filter by category, sort by date, title, category or number; print on A4 with the search, the filters, who printed
   it and when; download for Excel.
