@@ -8,10 +8,10 @@
 // The recordings of the Work can be heard on the page. Reserved and hidden texts never appear: the database decides
 // what each person can read (row level security), and proposals and removed texts are left out here.
 
-import { ico } from './icons.js?v=20261231074429';
-import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261231074429';
-import { loadReadingPrefs, wireSizeBtns, pagesBar, progressHtml, showProgress, showBookmarkBtn } from './readingprefs.js?v=20261231074429';
-import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261231074429';
+import { ico } from './icons.js?v=20261231103225';
+import { sb, State, esc, withStatus, HIDDEN_DOC_STATUSES, mountAudioPlayer, URDU_SCRIPT, isAdmin, isCoordinator, popupShell, confirmPopup, promptPopup } from './core.js?v=20261231103225';
+import { loadReadingPrefs, wireSizeBtns, pagesBar, progressHtml, showProgress, showBookmarkBtn } from './readingprefs.js?v=20261231103225';
+import { downloadDocx, openPrintTab, fillPrintTab } from './bookexport.js?v=20261231103225';
 
 // A book: code (for its bookmark), category, title, the cover's author line, what a page is called, a line under the
 // title. Optional: order 'title' (A to Z, with letters, for texts that seldom have a date; otherwise by date, with

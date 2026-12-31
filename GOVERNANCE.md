@@ -5,7 +5,8 @@ merged (migrations 80–115). Team comments welcome, changes go through a new ve
 
 **What changed in v1.37:** the look of the Formation Paths (§5.4, Owner's decision; migration 207 adds one line to each module, 208-209 bring the
 Help guides up to date): two ways to use a path side by side, Read on your own and Follow the course; the modules on one numbered line each, without
-the large pictures; a colour for each part. No role or permission changes.
+the large pictures; a colour for each part. The path of the Local Community Animators, deleted in the app, is made again as a draft (212). Also the finishing touches of
+the new look: night colours, printing on white, faster start on slow phones (210-211 for the guides). No role or permission changes.
 
 **What changed in v1.36:** "Texts to look for" in Find work to do (§5.22, migration 204): the documents without a typed text, with the place where
 to look for it. The people of Formation can open Find work to do, not only the leads.
