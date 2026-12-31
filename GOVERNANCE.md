@@ -1,7 +1,11 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.36 (2026-12-31) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.37 (2026-12-31) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.37:** the look of the Formation Paths (§5.4, Owner's decision; migration 207 adds one line to each module, 208-209 bring the
+Help guides up to date): two ways to use a path side by side, Read on your own and Follow the course; the modules on one numbered line each, without
+the large pictures; a colour for each part. No role or permission changes.
 
 **What changed in v1.36:** "Texts to look for" in Find work to do (§5.22, migration 204): the documents without a typed text, with the place where
 to look for it. The people of Formation can open Find work to do, not only the leads.
@@ -626,6 +630,12 @@ open — two low-priority known gaps.
   description/target audience for an external AI image tool - no image generation happens inside
   the app itself, the formatore pastes the prompt elsewhere and uploads the result through the
   same thumbnail field.
+- **The look of a path (Owner's decision, 2026-12-31):** a path opens with two doors side by side. "Read on your own" (Start reading) is open to everyone;
+  "Follow the course" (Enroll) gives the Discussion, the quizzes and the certificate. Whoever is enrolled finds Continue reading, the quizzes passed and the
+  tools of the course in one box; Withdraw is at the end. Each module is one line, with its number in the colour of its part, its title and the first line of
+  its description; it opens in place. A chapter that is alone and called "Readings" is not named. Modules show no picture, except, small, in the path of the
+  Gen 4. Lines of a description that begin with "Draft note:" are shown only to those who can edit the path. The app keeps no record of who read
+  which page: progress comes only from the quizzes and the bookmark.
 - **No more native `prompt()`/`confirm()` dialogs (v1.3):** every create/rename/delete action in
   Formation Paths uses a styled in-app popup instead (`confirmPopup()`, new in `core.js` and
   reusable by other modules; `openChapterPopup()`/`openModulePopup()` for the two text inputs).

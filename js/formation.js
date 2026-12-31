@@ -11,7 +11,7 @@
 // del "Who?" delle bacheche (72_board_post_reads.sql).
 
 import { ico } from './icons.js?v=20261231074429';
-import { URDU_SCRIPT, titleTrioHtml, sb, State, esc, withStatus, canReviewApplications, quiet, isDeptLead, isAdmin, optionsHtml, labelOf, today, nameMapForIds, confirmPopup } from './core.js?v=20261231074429';
+import { URDU_SCRIPT, titleTrioHtml, sb, State, esc, withStatus, canReviewApplications, quiet, isDeptLead, isAdmin, optionsHtml, labelOf, today, nameMapForIds, confirmPopup, helpLinkHtml } from './core.js?v=20261231074429';
 // The reader (a path read like a book) shows the same document card as the Library, as dashboard.js and matchreview.js do.
 import { renderDocDetail } from './docdetail.js?v=20261231074429';
 import { loadReadingPrefs, wireSizeBtns, pagesBar, progressHtml, showProgress, showBookmarkBtn } from './readingprefs.js?v=20261231074429';
@@ -107,6 +107,9 @@ function textPreview(body, maxChars = 280) {
 
 // Which chapters are expanded in the tree - in-memory only, resets when switching paths.
 let expandedChapters = new Set();
+// The same for the modules, and for what a person who follows the course opened under "You are enrolled".
+let expandedModules = new Set();
+let toolsOpen = new Set();
 // Whether the "Who's enrolled?" list is expanded - in-memory only, resets when switching paths.
 let enrolleesOpen = false;
 // Which of the two chat channels are expanded - in-memory only, resets when switching paths.
@@ -130,23 +133,36 @@ async function renderCatalog(main) {
   const mine = prepares ? paths.filter(p => p.owner_id === user.id) : [];
   const published = paths.filter(p => p.status === 'published' && !mine.some(m => m.id === p.id));
   const audienceList = State.optionListsByName.formation_audience || [];
+  const shown = [...mine, ...published].map(p => p.id);
+  const [moduleRows, myRows] = shown.length ? await Promise.all([
+    withStatus(sb.from('formation_modules').select('path_id').in('path_id', shown)),
+    withStatus(sb.from('formation_enrollments').select('path_id,withdrawn_at').eq('user_id', user.id)),
+  ]) : [[], []];
+  const enrolledIn = new Set(myRows.filter(r => !r.withdrawn_at).map(r => r.path_id));
+  const card = isMine => p => renderPathCard(p, audienceList, isMine, moduleRows.filter(m => m.path_id === p.id).length, enrolledIn.has(p.id));
+  // Whoever follows a course finds it first.
+  const following = published.filter(p => enrolledIn.has(p.id)), others = published.filter(p => !enrolledIn.has(p.id));
 
   main.innerHTML = `
     <div class="panel">
-      <h2>Formation Paths</h2>
+      <h2>Formation Paths ${helpLinkHtml('formation-paths')}</h2>
       ${prepares ? `
         <h3>My Paths</h3>
         <div class="btn-row" style="margin-bottom:10px;"><button class="btn" id="fp-new">+ New path</button></div>
-        <div id="fp-mine" class="field-grid wide">${mine.length ? mine.map(p => renderPathCard(p, audienceList, true)).join('') : '<div class="empty-msg">You haven’t created any path yet.</div>'}</div>
+        <div id="fp-mine" class="fp-cards">${mine.length ? mine.map(card(true)).join('') : '<div class="empty-msg">You haven’t created any path yet.</div>'}</div>
         <h3 style="margin-top:20px;">Catalog</h3>
       ` : ''}
-      <div id="fp-catalog" class="field-grid wide">${published.length ? published.map(p => renderPathCard(p, audienceList, false)).join('') : ''}</div>
+      ${following.length ? `<div class="fp-label">${following.length === 1 ? 'Your course' : 'Your courses'}</div><div class="fp-cards">${following.map(card(false)).join('')}</div>` : ''}
+      ${following.length && others.length ? '<div class="fp-label">All the paths</div>' : ''}
+      <div id="fp-catalog" class="fp-cards">${others.map(card(false)).join('')}</div>
       ${!published.length && !mine.length ? '<div class="empty-msg">No paths available yet.</div>' : ''}
     </div>`;
 
   document.querySelectorAll('[data-open-path]').forEach(el => el.addEventListener('click', () => {
     State.formationSelectedPathId = parseInt(el.dataset.openPath, 10);
     expandedChapters = new Set();
+    expandedModules = new Set();
+    toolsOpen = new Set();
     chatOpen = { students: false, formatori: false };
     quizManageOpen = new Set();
     quizTakeOpen = new Set();
@@ -170,38 +186,41 @@ const CARD_GRADIENTS = [
   'linear-gradient(135deg,#4f4a6b,#8577ad)', 'linear-gradient(135deg,#6b3b4a,#ad7789)',
   'linear-gradient(135deg,#3b526b,#5f8bad)', 'linear-gradient(135deg,#6b5f3b,#ad9a5f)',
 ];
-function cardCoverHtml(p) {
+// The cover of a path, small and square: it helps to recognise the path, it does not take the place of its words.
+function coverHtml(p) {
   const url = thumbnailUrl(p.thumbnail_path);
-  if (url) return `<div style="width:100%;aspect-ratio:16/9;border-radius:8px 8px 0 0;overflow:hidden;background:var(--accent-soft);"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"></div>`;
-  const gradient = CARD_GRADIENTS[p.id % CARD_GRADIENTS.length];
+  if (url) return `<img class="fp-cover" src="${esc(url)}" alt="" loading="lazy">`;
   const initial = (p.title || '?').trim().charAt(0).toUpperCase();
-  return `<div style="width:100%;aspect-ratio:16/9;border-radius:8px 8px 0 0;background:${gradient};display:flex;align-items:center;justify-content:center;">
-    <span style="font-size:38px;font-weight:700;color:rgba(255,255,255,.85);">${esc(initial)}</span>
-  </div>`;
+  return `<span class="fp-cover" style="background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),${CARD_GRADIENTS[p.id % CARD_GRADIENTS.length]};" aria-hidden="true">${esc(initial)}</span>`;
 }
 
-function renderPathCard(p, audienceList, isMine) {
-  const badge = p.status === 'draft' ? 'Draft' : (p.status === 'archived' ? 'Archived' : 'Published');
+// "24 January", with the year when it is not this one.
+function niceDate(iso) {
+  const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return String(iso || '');
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(y === Number(today().slice(0, 4)) ? {} : { year: 'numeric' }) });
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const isClosed = p => !!(p.enrollment_deadline && p.enrollment_deadline < today());
+const audienceOf = (p, audienceList) => (p.target_audience ? labelOf(audienceList, p.target_audience) : '');
+
+function renderPathCard(p, audienceList, isMine, moduleCount, enrolled) {
+  const state = isMine ? `<span class="fp-state">${p.status === 'draft' ? 'Draft' : (p.status === 'archived' ? 'Archived' : 'Published')}</span>`
+    : enrolled ? `<span class="fp-state fp-state-in">${ico('check')}You are enrolled</span>`
+    : isClosed(p) ? `<span class="fp-state fp-state-read">${ico('book')}Open for reading</span>`
+    : `<span class="fp-state fp-state-open">${ico('people')}${p.enrollment_deadline ? 'Enroll by ' + esc(niceDate(p.enrollment_deadline)) : 'Read it, or enroll'}</span>`;
+  const who = audienceOf(p, audienceList);
+  const facts = [who && 'For ' + who, p.session_type === 'summer' && 'Summer session', moduleCount && plural(moduleCount, 'module')].filter(Boolean);
   return `
-    <div class="panel" data-open-path="${p.id}" style="cursor:pointer;padding:0;overflow:hidden;display:flex;flex-direction:column;">
-      ${cardCoverHtml(p)}
-      <div style="padding:12px;flex:1;display:flex;flex-direction:column;">
-        <div class="btn-row" style="justify-content:space-between;align-items:flex-start;">
-          <div dir="auto">
-            <div style="font-weight:600;">${esc(p.title)}</div>
-            ${p.title_en ? `<div class="hint">${esc(p.title_en)}</div>` : ''}
-          </div>
-          ${isMine ? `<span class="hint" style="white-space:nowrap;">${badge}</span>` : ''}
-        </div>
-        ${p.description ? `<div class="hint" style="margin-top:4px;" dir="auto">${esc(textPreview(p.description, 140))}</div>` : ''}
-        ${p.description_en ? `<div class="hint" style="margin-top:2px;">${esc(textPreview(p.description_en, 140))}</div>` : ''}
-        <div class="hint" style="margin-top:auto;padding-top:8px;">
-          ${esc(labelOf(audienceList, p.target_audience))}
-          ${p.session_type === 'summer' ? ' &middot; Summer session' : ' &middot; Regular path'}
-          ${p.enrollment_deadline ? ` &middot; Enroll by ${esc(p.enrollment_deadline)}` : ''}
-        </div>
-      </div>
-    </div>`;
+    <button type="button" class="fp-card" data-open-path="${p.id}">
+      ${coverHtml(p)}
+      <span class="fp-card-text">
+        <span class="fp-card-title" dir="auto"${urdu(p.title)}>${esc(p.title)}</span>
+        ${p.title_en ? `<span class="fp-soft">${esc(p.title_en)}</span>` : ''}
+        ${facts.length ? `<span class="fp-soft">${esc(facts.join(' · '))}</span>` : ''}
+        ${state}
+      </span>
+    </button>`;
 }
 
 // ---------- Popup: create/edit a path ----------
@@ -362,11 +381,11 @@ async function renderPathDetail(main, pathId) {
   // same doc/text lookup pattern as renderBoardsView in boards.js.
   const docIds = [...new Set(posts.filter(p => p.document_id != null).map(p => p.document_id))];
   const docById = {}, textById = {};
+  let docTexts = [];
   if (docIds.length) {
     const docs = await withStatus(sb.from('documents').select('document_id,title,en_title,ur_title,it_title,it_title_translated,original_title').in('document_id', docIds));
     for (const d of docs) docById[d.document_id] = d;
-    const texts = await withStatus(sb.from('document_texts').select('document_id,body,reviewed').in('document_id', docIds));
-    for (const t of texts) textById[t.document_id] = t;
+    docTexts = docIds;
   }
 
   // Co-authors (migration 82): any editor works the path exactly like the owner (can_edit_path()
@@ -388,9 +407,14 @@ async function renderPathDetail(main, pathId) {
 
   const audienceList = State.optionListsByName.formation_audience || [];
   const canEdit = !quiet() && (path.owner_id === user.id || isCoAuthor || canReviewApplications());
+  // The first lines of each text help whoever prepares the path; readers do not wait for them.
+  if (canEdit && docTexts.length) {
+    const texts = await withStatus(sb.from('document_texts').select('document_id,body,reviewed').in('document_id', docTexts));
+    for (const t of texts) textById[t.document_id] = t;
+  }
   const canSeeEnrollees = canEdit;  // owner or Coordinator/Admin - formation_enrollees() checks this itself too
 
-  const partNumbers = numberParts(modules);
+  const partNumbers = numberParts(modules), partOf = partOfModules(modules);
   const chaptersOf = moduleId => chapters.filter(c => c.module_id === moduleId);
   const postsOf = chapterId => posts.filter(p => p.chapter_id === chapterId);
 
@@ -404,7 +428,8 @@ async function renderPathDetail(main, pathId) {
     const { data: bm } = await sb.from('formation_bookmarks').select('post_id').eq('path_id', pathId).eq('user_id', user.id).maybeSingle();
     if (bm && bookItems.some(it => it.post.id === bm.post_id)) bookmarkPostId = bm.post_id;
   }
-  reader = { main, pathId, pathTitle: path.title, modules, items: bookItems, docById, index: 0, bookmarkPostId, userId: user.id, loading: false };
+  const childrens = /gen ?4/i.test(`${path.title} ${path.title_en || ''} ${audienceOf(path, audienceList)}`);  // the only path whose modules keep their picture, small
+  reader = { main, pathId, pathTitle: path.title, modules, partOf, childrens, items: bookItems, docById, index: 0, bookmarkPostId, userId: user.id, loading: false };
   const bookmarkItem = bookItems.find(it => it.post.id === bookmarkPostId);
 
   let myEnrollment = null, enrolledCount = 0;
@@ -417,7 +442,7 @@ async function renderPathDetail(main, pathId) {
     enrolledCount = (countRows[0] && countRows[0].enrolled_count) || 0;
   }
   const isEnrolled = myEnrollment && !myEnrollment.withdrawn_at;
-  const deadlinePassed = path.enrollment_deadline && path.enrollment_deadline < today();
+  const deadlinePassed = isClosed(path);
   // Discussion (students channel): only makes sense once the path is actually published (that's
   // when enrollment - and so a cohort to talk to - exists); the owner can still see it in draft
   // via canEdit, matching formation_chat_messages' RLS (owner always qualifies for their channel).
@@ -448,58 +473,90 @@ async function renderPathDetail(main, pathId) {
   const quizByModule = {}; for (const q of quizzes.filter(q => q.kind === 'module')) quizByModule[q.module_id] = q;
   const quizCtx = { canManage: canManageQuiz, canTake: canTakeQuiz, passedQuizIds, latestAttemptByQuiz, quizByModule };
 
-  main.innerHTML = `
-    <div class="panel">
-      <div class="btn-row" style="justify-content:space-between;">
-        <button class="btn secondary back-btn" id="fp-back">&lsaquo; Back</button>
-        <span class="hint">${badge}</span>
-      </div>
-      ${thumbnailUrl(path.thumbnail_path) ? `<img src="${esc(thumbnailUrl(path.thumbnail_path))}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin:8px 0;">` : ''}
-      <h2 dir="auto">${esc(path.title)}</h2>
-      ${path.title_en ? `<div class="hint" style="margin-top:-6px;margin-bottom:6px;">${esc(path.title_en)}</div>` : ''}
-      ${path.description ? `<div dir="auto" style="margin-bottom:4px;">${esc(path.description)}</div>` : ''}
-      ${path.description_en ? `<div class="hint" style="margin-bottom:8px;">${esc(path.description_en)}</div>` : ''}
-      <div class="hint">
-        ${esc(labelOf(audienceList, path.target_audience))}
-        ${path.session_type === 'summer' ? ' &middot; Summer session' : ' &middot; Regular path'}
-        ${path.course_starts_at ? ` &middot; ${esc(path.course_starts_at)} &rarr; ${esc(path.course_ends_at)}` : ''}
-        ${path.enrollment_deadline ? ` &middot; Enroll by ${esc(path.enrollment_deadline)}` : ''}
-      </div>
-      ${bookItems.length ? `<div class="fp-main-action">
-        <button class="btn big-btn" id="fp-start-reading">${ico('book')} ${bookmarkItem ? 'Continue reading' : 'Start reading'}</button>
-        ${bookmarkItem ? `<div class="fp-bookmark-note" dir="auto">${ico('bookmark')} Your bookmark: ${esc(bookmarkItem.post.title)} &middot; Chapter ${esc(bookmarkItem.chapterLabel)}</div>` : ''}
-      </div>` : ''}
-      ${path.status === 'published' ? `
-      <div class="hint" style="margin-top:10px;">
-        ${enrolledCount} enrolled${canSeeEnrollees ? ` &middot; <span style="cursor:pointer;text-decoration:underline;" id="fp-toggle-enrollees">Who?</span>` : ''}
-      </div>
-      <div id="fp-enrollees-list" class="hint" style="display:${enrolleesOpen ? 'block' : 'none'};margin-top:4px;"></div>
-      <div class="btn-row" style="margin-top:6px;">
-        ${isEnrolled
-          ? '<span class="hint">You are enrolled ✓</span><button class="btn secondary" id="fp-withdraw">Withdraw</button>'
-          : (deadlinePassed
-            ? '<span class="hint">Enrollment is closed for this path.</span>'
-            : '<button class="btn big-btn" id="fp-enroll">Enroll</button>')}
-      </div>` : ''}
-      ${canEdit ? `<div class="btn-row" style="margin-top:10px;">
-        <button class="btn secondary" id="fp-edit-details">Edit details</button>
-        ${path.status !== 'published' ? '<button class="btn secondary" id="fp-publish">Publish</button>' : '<button class="btn secondary" id="fp-archive">Archive</button>'}
-        <button class="btn danger" id="fp-delete-path">Delete path</button>
-      </div>` : ''}
-      ${(canEdit && (editorRows.length || canManageCoAuthors)) ? renderCoAuthorsSectionHtml(editorRows, editorProfileByUid, canManageCoAuthors, formMemberOptions) : ''}
-      ${chatSectionHtml('students', 'Discussion', canSeeStudentsChat)}
-      ${chatSectionHtml('formatori', 'Formatori notes (visible only to formatori)', canSeeFormatoriChat)}
-      ${myCertificate ? `<div class="hint" style="margin-top:10px;">${ico('certificate')} Certificate earned on ${esc((myCertificate.issued_at || '').slice(0, 10))} &middot; code ${esc(myCertificate.certificate_code)}</div>` : ''}
-      ${(canManageQuiz || canTakeQuiz) ? `<div style="margin-top:10px;">
-        <div class="hint" style="margin-bottom:4px;">Final exam</div>
-        ${quizBlockHtml('final', null, finalQuiz, quizCtx)}
-      </div>` : ''}
-      <hr style="margin:16px 0;">
-      <div id="fp-tree">
-        ${canEdit ? '<div class="btn-row" style="margin-bottom:10px;"><button class="btn" id="fp-add-module">+ Add module</button></div>' : ''}
+  const who = audienceOf(path, audienceList);
+  const parts = Object.keys(partNumbers).length;
+  const facts = [who && 'For ' + who, path.session_type === 'summer' && 'Summer session', parts > 1 && plural(parts, 'part'), modules.length && plural(modules.length, 'module')].filter(Boolean);
+  const published = path.status === 'published';
+  const bookmarkHtml = bookmarkItem ? `<div class="fp-bookmark-note" dir="auto"><span class="fp-soft">Your bookmark</span>Module ${bookmarkItem.moduleNumber} &middot; ${esc(bookmarkItem.post.title)}</div>` : '';
+  const readBtnHtml = bookItems.length ? `<button type="button" class="btn big-btn fp-door-btn" id="fp-start-reading">${ico('book')} ${bookmarkItem ? 'Continue reading' : 'Start reading'}</button>` : '<p>There is nothing to read yet.</p>';
+  const dates = path.course_starts_at || path.course_ends_at;
+  const enrolledText = `${enrolledCount} enrolled`;
 
-        ${renderPathContentsHtml(modules)}
+  // Two ways to use a path, one beside the other and unlike at first sight (Owner's decision, 2026-12-31): read it, or follow the course.
+  const doorsHtml = `
+    <div class="fp-label">${published ? 'Two ways to use this path' : 'Read this path'}</div>
+    <div class="fp-doors${published ? '' : ' fp-one'}">
+      <section class="fp-door fp-door-read">
+        <h3>${ico('book')}Read on your own</h3>
+        <p>${published ? 'Open to everyone, now. At your own pace, with a bookmark.' : 'Only the formatori see it until it is published.'}</p>
+        ${bookmarkHtml}${readBtnHtml}
+      </section>
+      ${published ? `<section class="fp-door ${deadlinePassed ? 'fp-door-closed' : 'fp-door-course'}">
+        <h3>${ico('people')}Follow the course</h3>
+        ${deadlinePassed ? '<p><strong>Enrollment is closed for this path.</strong></p>' : `<ul><li>${ico('chat')}Discussion</li><li>${ico('pencil')}Quizzes</li><li>${ico('certificate')}Certificate</li></ul>
+        <button type="button" class="btn big-btn fp-door-btn" id="fp-enroll">Enroll</button>`}
+      </section>` : ''}
+    </div>
+    ${published ? `<p class="fp-when">${ico('clock')}<span>${[
+      !deadlinePassed && path.enrollment_deadline ? `Enroll by <strong>${esc(niceDate(path.enrollment_deadline))}</strong>.` : '',
+      path.course_starts_at && path.course_ends_at ? `The course goes from ${esc(niceDate(path.course_starts_at))} to ${esc(niceDate(path.course_ends_at))}.` : (dates ? `The course ${path.course_starts_at ? 'starts' : 'ends'} on ${esc(niceDate(dates))}.` : ''),
+      enrolledText + '.'].filter(Boolean).join(' ')}</span></p>` : ''}`;
+
+  // Whoever follows the course finds one thing to do at the top, then how far they are, then the tools of the course.
+  const moduleQuizzes = quizzes.filter(q => q.kind === 'module'), passedCount = moduleQuizzes.filter(q => passedQuizIds.has(q.id)).length;
+  const toolBtn = (id, icon, label) => `<button type="button" class="fp-tool" data-fp-tool="${id}" aria-expanded="${toolsOpen.has(id)}">${ico(icon)}${label}</button>`;
+  const toolBox = (id, html) => `<div class="fp-tool-box" data-fp-tool-box="${id}"${toolsOpen.has(id) ? '' : ' hidden'}>${html}</div>`;
+  const certificateHtml = myCertificate ? `<div>${ico('certificate')} Certificate earned on ${esc(niceDate(myCertificate.issued_at))} &middot; code ${esc(myCertificate.certificate_code)}</div>`
+    : `<div>${quizzes.length ? 'You receive the certificate when you have passed all the quizzes of the path.' : 'The certificate comes when the formatori have added the quizzes and you have passed them.'}</div>`;
+  const enrolledHtml = `
+    <section class="fp-door fp-door-course fp-enrolled">
+      <h3>${ico('people')}You are enrolled &#10003;</h3>
+      ${path.course_ends_at ? `<p>The course ends on ${esc(niceDate(path.course_ends_at))}. ${enrolledText}.</p>` : `<p>${enrolledText}.</p>`}
+      ${moduleQuizzes.length ? `<div class="fp-steps" aria-hidden="true">${moduleQuizzes.map((q, i) => `<i${i < passedCount ? ' class="on"' : ''}></i>`).join('')}</div><p class="fp-soft">${passedCount} of ${plural(moduleQuizzes.length, 'quiz').replace('quizs', 'quizzes')} passed</p>` : ''}
+      ${bookmarkHtml}${readBtnHtml}
+      <div class="fp-tools">${toolBtn('chat', 'chat', 'Discussion')}${finalQuiz ? toolBtn('final', 'pencil', 'Final exam') : ''}${toolBtn('certificate', 'certificate', 'Certificate')}</div>
+      ${toolBox('chat', chatSectionHtml('students', '', true))}
+      ${finalQuiz && !canManageQuiz ? toolBox('final', quizBlockHtml('final', null, finalQuiz, quizCtx)) : ''}
+      ${toolBox('certificate', certificateHtml)}
+    </section>`;
+
+  const workHtml = canEdit || canSeeFormatoriChat ? `
+    <section class="panel fp-work">
+      <h3>Prepare this path</h3>
+      ${canEdit ? `<div class="btn-row">
+        <button class="btn secondary" id="fp-edit-details">Edit details</button>
+        ${!published ? '<button class="btn secondary" id="fp-publish">Publish</button>' : '<button class="btn secondary" id="fp-archive">Archive</button>'}
+        ${canSeeEnrollees && published ? `<button class="btn secondary" id="fp-toggle-enrollees" aria-expanded="${enrolleesOpen}">Who is enrolled?</button>` : ''}
+        <button class="btn danger" id="fp-delete-path">Delete path</button>
+      </div>
+      <div id="fp-enrollees-list" class="hint" style="display:${enrolleesOpen ? 'block' : 'none'};margin-top:8px;"></div>` : ''}
+      ${(canEdit && (editorRows.length || canManageCoAuthors)) ? renderCoAuthorsSectionHtml(editorRows, editorProfileByUid, canManageCoAuthors, formMemberOptions) : ''}
+      ${isEnrolled ? '' : chatSectionHtml('students', 'Discussion', canSeeStudentsChat)}
+      ${chatSectionHtml('formatori', 'Formatori notes (visible only to formatori)', canSeeFormatoriChat)}
+      ${canManageQuiz ? `<div class="fp-label">Final exam</div>${quizBlockHtml('final', null, finalQuiz, quizCtx)}` : ''}
+    </section>` : '';
+
+  main.innerHTML = `
+    <div class="fp-page">
+      <div class="fp-side">
+        <div class="fp-top"><button class="btn secondary back-btn" id="fp-back">&lsaquo; Back</button>${published ? '' : `<span class="fp-state">${badge}</span>`}</div>
+        <section class="panel fp-about">
+          <div class="fp-about-head">${coverHtml(path)}<div>
+            <h2 dir="auto"${urdu(path.title)}>${esc(path.title)}</h2>
+            ${path.title_en ? `<div class="fp-soft">${esc(path.title_en)}</div>` : ''}
+            ${facts.length ? `<div class="fp-soft">${esc(facts.join(' · '))}</div>` : ''}
+          </div></div>
+          ${path.description ? `<p dir="auto"${urdu(path.description)}>${esc(path.description)}</p>` : ''}
+          ${path.description_en ? `<p class="fp-soft">${esc(path.description_en)}</p>` : ''}
+        </section>
+        ${isEnrolled ? enrolledHtml : doorsHtml}
+        ${workHtml}
+      </div>
+      <div class="fp-main" id="fp-tree">
+        <div class="fp-label">What you will find</div>
+        ${canEdit ? '<div class="btn-row" style="margin-bottom:10px;"><button class="btn" id="fp-add-module">+ Add module</button></div>' : ''}
         ${modules.length ? modules.map((m, i) => partHeadingHtml(m, partNumbers) + renderModuleBlock(m, i + 1, chaptersOf(m.id), postsOf, canEdit, quizCtx, docById, textById)).join('') : '<div class="empty-msg">No modules yet.</div>'}
+        ${isEnrolled ? '<button type="button" class="btn secondary fp-withdraw" id="fp-withdraw">Withdraw</button>' : ''}
       </div>
     </div>`;
 
@@ -515,7 +572,7 @@ async function renderPathDetail(main, pathId) {
   });
   const withdrawBtn = document.getElementById('fp-withdraw');
   if (withdrawBtn) withdrawBtn.addEventListener('click', async () => {
-    if (!(await confirmPopup('You will lose access to its chatroom, quizzes and certificate once those are built - the path content itself stays visible.', { title: 'Withdraw from this path?', confirmLabel: 'Withdraw' }))) return;
+    if (!(await confirmPopup('You will no longer see its discussion, its quizzes and your certificate. You can still read the whole path.', { title: 'Withdraw from this path?', confirmLabel: 'Withdraw' }))) return;
     await withStatus(sb.rpc('withdraw_from_formation_path', { pid: pathId }), 'Withdrawing...');
     renderPathDetail(main, pathId);
   });
@@ -524,6 +581,7 @@ async function renderPathDetail(main, pathId) {
     enrolleesOpen = !enrolleesOpen;
     const box = document.getElementById('fp-enrollees-list');
     box.style.display = enrolleesOpen ? 'block' : 'none';
+    toggleEnrolleesEl.setAttribute('aria-expanded', String(enrolleesOpen));
     if (!enrolleesOpen) return;
     box.innerHTML = 'Loading...';
     const rows = await withStatus(sb.rpc('formation_enrollees', { pid: pathId }));
@@ -561,8 +619,15 @@ async function renderPathDetail(main, pathId) {
   wireQuizActions(main, pathId, quizzes);
 
   wireTreeActions(main, pathId, modules, chapters, posts, canEdit);
-  main.querySelectorAll('[data-goto-module]').forEach(el => el.addEventListener('click', () => {
-    main.querySelector(`[data-module-block="${el.dataset.gotoModule}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  main.querySelectorAll('[data-fp-tool]').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.fpTool, open = !toolsOpen.has(id);
+    if (open) toolsOpen.add(id); else toolsOpen.delete(id);
+    // An editor who is also enrolled has the final exam in "Prepare this path".
+    const box = main.querySelector(`[data-fp-tool-box="${id}"]`);
+    if (!box) { main.querySelector('.fp-work')?.scrollIntoView({ behavior: 'smooth', block: 'end' }); return; }
+    el.setAttribute('aria-expanded', String(open));
+    box.hidden = !open;
+    if (id === 'chat' && open && !chatOpen.students) { chatOpen.students = true; renderPathDetail(main, pathId); }
   }));
   document.getElementById('fp-start-reading')?.addEventListener('click', () => {
     const i = bookItems.findIndex(it => it.post.id === bookmarkPostId);
@@ -593,11 +658,11 @@ function openReader(index) {
   if (!reader || !reader.items.length) return;
   if (!document.getElementById('fp-reader')) {
     reader.main.insertAdjacentHTML('beforeend', `
-      <div class="fp-reader" id="fp-reader" role="dialog" aria-label="Reading">
+      <div class="fp-reader" id="fp-reader" role="dialog" aria-label="${esc(reader.pathTitle)}">
         <div class="fp-reader-bar">
           <button type="button" class="btn secondary fp-reader-close back-btn" id="fp-reader-close">&lsaquo; Back</button>
           <div class="fp-reader-where">
-            <div class="fp-reader-path" dir="auto">${esc(reader.pathTitle)}</div>
+            <div class="fp-reader-path" id="fp-reader-path" dir="auto"></div>
             <div class="fp-reader-pos" id="fp-reader-pos"></div>
           </div>
           <button type="button" class="btn secondary" id="fp-reader-toc-btn">&#9776; Contents</button>
@@ -622,7 +687,9 @@ async function showReaderPage(index) {
   reader.index = index;
   const it = reader.items[index];
   const inChapter = reader.items.filter(x => x.chapter.id === it.chapter.id);
-  document.getElementById('fp-reader-pos').innerHTML = `Module ${it.moduleNumber} &middot; Chapter ${esc(it.chapterLabel)} &middot; ${inChapter.indexOf(it) + 1} of ${inChapter.length}`;
+  document.getElementById('fp-reader').dataset.part = partColour(reader.partOf[it.module.id]);
+  document.getElementById('fp-reader-path').textContent = it.module.title;
+  document.getElementById('fp-reader-pos').innerHTML = `Module ${it.moduleNumber} &middot; ${inChapter.indexOf(it) + 1} of ${inChapter.length}`;
   showProgress('fp-reader', index, reader.items.length);
   document.getElementById('fp-reader-prev').disabled = index === 0;
   document.getElementById('fp-reader-next').disabled = index === reader.items.length - 1;
@@ -630,12 +697,17 @@ async function showReaderPage(index) {
   updateBookmarkButton();
   const doc = it.post.document_id != null ? reader.docById[it.post.document_id] : null;
   const body = document.getElementById('fp-reader-body');
-  // The post's own picture, or else its module's (migration 145).
-  const pic = it.post.image_path || it.module.image_path;
+  // The post's own picture. The module's is not repeated on every page (Owner, 2026-12-31): the number and the name say where one is.
+  const plain = isPlainChapter(it.chapter, reader.items.filter(x => x.module.id === it.module.id).every(x => x.chapter.id === it.chapter.id));
+  const small = reader.childrens && it.module.image_path;
   body.innerHTML = `
-    ${pic ? `<img src="${esc(thumbnailUrl(pic))}" alt="" class="fp-reader-img">` : ''}
+    <div class="fp-opener">
+      ${small ? `<img src="${esc(thumbnailUrl(it.module.image_path))}" alt="">` : `<b>${esc(plain ? it.moduleNumber : it.chapterLabel)}</b>`}
+      <div><span>${plain ? 'Module' : 'Chapter'}${small ? ' ' + esc(plain ? it.moduleNumber : it.chapterLabel) : ''}</span>
+        <div class="fp-reader-chapter" dir="auto"${urdu(plain ? it.module.title : it.chapter.title)}>${esc(plain ? it.module.title : it.chapter.title)}</div></div>
+    </div>
+    ${it.post.image_path ? `<img src="${esc(thumbnailUrl(it.post.image_path))}" alt="" class="fp-reader-img">` : ''}
     <div class="fp-reader-post">
-      <div class="fp-reader-chapter" dir="auto"${urdu(it.chapter.title)}>${esc(it.chapter.title)}</div>
       <h2 dir="auto"${urdu(it.post.title)}>${esc(it.post.title)}</h2>
       ${it.post.body ? `<div dir="auto" class="fp-reader-text"${urdu(it.post.body)}>${esc(it.post.body)}</div>` : ''}
     </div>
@@ -679,12 +751,14 @@ function readerTocHtml() {
   reader.items.forEach((it, i) => {
     if (it.module.id !== lastModule) {
       lastModule = it.module.id;
-      if (partNumbers[it.module.id]) html += `<div class="fp-contents-part" dir="auto">Part ${partNumbers[it.module.id]} &middot; ${esc(it.module.part_title.trim())}</div>`;
-      html += `<div class="fp-toc-module" dir="auto">${it.moduleNumber} &middot; ${esc(it.module.title)}</div>`;
+      const colour = partColour(reader.partOf[it.module.id]);
+      if (partNumbers[it.module.id]) html += `<div class="fp-toc-part" data-part="${colour}" dir="auto">Part ${partNumbers[it.module.id]} &middot; ${esc(it.module.part_title.trim())}</div>`;
+      html += `<div class="fp-toc-module" data-part="${colour}" dir="auto"><b>${it.moduleNumber}</b>${esc(it.module.title)}</div>`;
     }
     if (it.chapter.id !== lastChapter) {
       lastChapter = it.chapter.id;
-      html += `<div class="fp-toc-chapter" dir="auto">${esc(it.chapterLabel)} &middot; ${esc(it.chapter.title)}</div>`;
+      const only = reader.items.filter(x => x.module.id === it.module.id).every(x => x.chapter.id === it.chapter.id);
+      if (!isPlainChapter(it.chapter, only)) html += `<div class="fp-toc-chapter" dir="auto">${esc(it.chapterLabel)} &middot; ${esc(it.chapter.title)}</div>`;
     }
     const mark = it.post.id === reader.bookmarkPostId ? ' <span class="fp-toc-bookmark">' + ico('bookmark') + ' your bookmark</span>' : '';
     html += `<button type="button" class="fp-toc-post${it === current ? ' current' : ''}" data-reader-go="${i}" dir="auto">${esc(it.post.title)}${mark}</button>`;
@@ -744,6 +818,7 @@ async function closeReader() {
   const it = reader.items[reader.index];
   if (!it) return;
   // Drawn again even when the chapter was already open, because the bookmark may have moved while reading.
+  expandedModules.add(it.module.id);
   expandedChapters.add(it.chapter.id);
   await renderPathDetail(reader.main, reader.pathId);
   reader.main.querySelector(`[data-post-row="${it.post.id}"]`)?.scrollIntoView({ block: 'center' });
@@ -765,19 +840,28 @@ function numberParts(modules) {
 
 function partHeadingHtml(m, partNumbers) {
   if (!partNumbers[m.id]) return '';
-  return `<h3 class="fp-part-heading" dir="auto">Part ${partNumbers[m.id]} &middot; ${esc(m.part_title.trim())}</h3>`;
+  return `<h3 class="fp-part-heading" data-part="${partColour(partNumbers[m.id])}" dir="auto"><span>Part ${partNumbers[m.id]}</span> ${esc(m.part_title.trim())}</h3>`;
 }
 
-// The path's table of contents: parts with their modules, each module a link to its place on the page.
-function renderPathContentsHtml(modules) {
-  if (modules.length < 2) return '';
-  const partNumbers = numberParts(modules);
-  return `
-    <nav class="fp-contents" aria-label="Contents">
-      <div class="fp-contents-title">Contents</div>
-      ${modules.map((m, i) => `${partNumbers[m.id] ? `<div class="fp-contents-part" dir="auto">Part ${partNumbers[m.id]} &middot; ${esc(m.part_title.trim())}</div>` : ''}
-        <button type="button" class="fp-contents-module" data-goto-module="${m.id}" dir="auto"><span class="fp-contents-num">${i + 1}</span> ${esc(m.title)}</button>`).join('')}
-    </nav>`;
+// Every module's part number (0 before the first part), and the colour of a part: six, then again from the first
+// (style.css [data-part]). The number and the name are always written, so the colour is never the only sign.
+function partOfModules(modules) {
+  const starts = numberParts(modules), out = {};
+  let n = 0;
+  for (const m of modules) { n = starts[m.id] || n; out[m.id] = n; }
+  return out;
+}
+const partColour = n => (n > 0 ? ((n - 1) % 6) + 1 : 2);
+
+// The only chapter of a module, when it is just called "Readings", tells nothing: its readings are shown at once.
+const isPlainChapter = (c, only) => only && /^(readings?|مطالعہ)$/i.test((c.title || '').trim());
+
+// A module's description: the first line is the one of the list, the others are read when the module is open. Lines that begin
+// with "Draft note:" are for whoever prepares the path.
+function moduleLines(m, canEdit) {
+  const lines = (m.description || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const notes = lines.filter(l => /^draft note:/i.test(l)), rest = lines.filter(l => !/^draft note:/i.test(l));
+  return { line: rest[0] || '', more: rest.slice(1), notes: canEdit ? notes : [] };
 }
 
 // ---------- Co-authors (migration 82) ----------
@@ -828,14 +912,14 @@ function wireCoAuthorsActions(main, pathId, canManageCoAuthors) {
 function chatSectionHtml(channel, label, canAccess) {
   if (!canAccess) return '';
   const isOpen = chatOpen[channel];
+  const thread = `<div class="chat-thread" id="fp-chat-thread-${channel}"></div>
+        <div class="field"><textarea id="fp-chat-input-${channel}" rows="2" dir="auto" placeholder="Write a message..."></textarea></div>
+        <div class="btn-row" style="justify-content:flex-end;"><button class="btn" id="fp-chat-send-${channel}">Send</button></div>`;
+  if (!label) return isOpen ? thread : '';  // under "You are enrolled" the button Discussion opens it
   return `
     <div style="margin-top:10px;">
-      <span style="cursor:pointer;text-decoration:underline;font-weight:600;" data-toggle-chat="${channel}">${isOpen ? '&#9662;' : '&#9656;'} ${esc(label)}</span>
-      ${isOpen ? `<div style="margin-top:8px;">
-        <div class="chat-thread" id="fp-chat-thread-${channel}"></div>
-        <div class="field"><textarea id="fp-chat-input-${channel}" rows="2" dir="auto" placeholder="Write a message..."></textarea></div>
-        <div class="btn-row" style="justify-content:flex-end;"><button class="btn" id="fp-chat-send-${channel}">Send</button></div>
-      </div>` : ''}
+      <button type="button" class="btn secondary" data-toggle-chat="${channel}" aria-expanded="${isOpen}">${isOpen ? '&#9662;' : '&#9656;'} ${esc(label)}</button>
+      ${isOpen ? `<div style="margin-top:8px;">${thread}</div>` : ''}
     </div>`;
 }
 
@@ -873,28 +957,67 @@ async function refreshChatThread(main, pathId, channel) {
   });
 }
 
-// Numbered like a table of contents someone would write by hand ("Module 1", "Chapter 1.2") -
-// the whole point of flattening away "Years" (migration 92) was to make this outline read like
-// a course index, not a database tree, for formatori who are far more at home with paper/Word/
-// Excel than with nested admin screens.
+// One line per module, numbered like the table of contents of a book (Owner's decision, 2026-12-31): a large number in the colour of
+// its part, the title and one line on what it is about. It opens in place. The pictures drawn for the modules stay in the database;
+// only the children's path shows them, small.
+const smallBtn = (attr, id, label, name, cls = 'secondary') => `<button type="button" class="btn ${cls} fp-mini" ${attr}="${id}" title="${name}" aria-label="${name}">${label}</button>`;
+
 function renderModuleBlock(m, moduleNumber, chapters, postsOf, canEdit, quizCtx, docById, textById) {
+  const isOpen = expandedModules.has(m.id);
+  const quiz = quizCtx.quizByModule[m.id];
+  const passed = quiz && quizCtx.passedQuizIds.has(quiz.id);
+  const { line, more, notes } = moduleLines(m, canEdit);
+  const colour = partColour(reader.partOf[m.id]);
+  const plain = !canEdit && chapters.length === 1 && isPlainChapter(chapters[0], true);
+  const inside = plain ? readingsHtml(postsOf(chapters[0].id), docById)
+    : chapters.length ? chapters.map((c, i) => (canEdit ? renderChapterBlock : chapterRowHtml)(c, `${moduleNumber}.${i + 1}`, postsOf(c.id), canEdit, docById, textById)).join('')
+    : '<div class="hint">No chapters yet.</div>';
   return `
-  <div class="panel" style="margin-bottom:10px;" data-module-block="${m.id}">
-    ${m.image_path ? `<img src="${esc(thumbnailUrl(m.image_path))}" alt="" class="fp-module-img" loading="lazy">` : ''}
-    <div class="btn-row" style="justify-content:space-between;">
-      <div style="font-weight:600;" dir="auto">Module ${moduleNumber} &mdash; ${esc(m.title)}</div>
-      ${canEdit ? `<div class="btn-row">
-        <button class="btn secondary" data-move-module-up="${m.id}" style="padding:2px 6px;">&#9650;</button>
-        <button class="btn secondary" data-move-module-down="${m.id}" style="padding:2px 6px;">&#9660;</button>
-        <button class="btn secondary" data-edit-module="${m.id}" style="padding:2px 6px;">Edit</button>
-        <button class="btn secondary" data-add-chapter="${m.id}" style="padding:2px 6px;">+ Chapter</button>
-        <button class="btn danger" data-delete-module="${m.id}" style="padding:2px 6px;">Delete</button>
+  <div class="fp-module" data-part="${colour}" data-module-block="${m.id}">
+    <button type="button" class="fp-module-head" data-toggle-module="${m.id}" aria-expanded="${isOpen}">
+      ${reader.childrens && m.image_path ? `<img class="fp-num" src="${esc(thumbnailUrl(m.image_path))}" alt="" loading="lazy">` : `<b class="fp-num">${moduleNumber}</b>`}
+      <span class="fp-module-text"><span class="fp-module-title" dir="auto"${urdu(m.title)}>${reader.childrens && m.image_path ? moduleNumber + '. ' : ''}${esc(m.title)}</span>
+        ${line ? `<span class="fp-soft" dir="auto"${urdu(line)}>${esc(line)}</span>` : ''}</span>
+      ${passed ? `<span class="fp-passed">${ico('check')}<span class="sr-only">Quiz passed</span></span>` : ''}<span class="fp-arrow" aria-hidden="true"></span>
+    </button>
+    <div class="fp-module-body"${isOpen ? '' : ' hidden'}>
+      ${canEdit ? `<div class="fp-edit-row">
+        ${smallBtn('data-move-module-up', m.id, '&#9650;', 'Move up')}${smallBtn('data-move-module-down', m.id, '&#9660;', 'Move down')}
+        ${smallBtn('data-edit-module', m.id, 'Edit', 'Edit module')}${smallBtn('data-add-chapter', m.id, '+ Chapter', 'Add a chapter')}${smallBtn('data-delete-module', m.id, 'Delete', 'Delete module', 'danger')}
       </div>` : ''}
+      ${more.map(l => `<p dir="auto"${urdu(l)}>${esc(l)}</p>`).join('')}
+      ${notes.map(l => `<p class="fp-note">${esc(l)}<br><span class="fp-soft">Only the formatori see this note.</span></p>`).join('')}
+      ${inside}
+      ${quizCtx.canManage || (quizCtx.canTake && quiz) ? quizBlockHtml('module', m.id, quiz, quizCtx) : ''}
     </div>
-    ${m.description ? `<div class="hint" dir="auto">${esc(m.description)}</div>` : ''}
-    ${(quizCtx.canManage || quizCtx.canTake) ? quizBlockHtml('module', m.id, quizCtx.quizByModule[m.id], quizCtx) : ''}
-    ${chapters.length ? chapters.map((c, i) => renderChapterBlock(c, `${moduleNumber}.${i + 1}`, postsOf(c.id), canEdit, docById, textById)).join('') : '<div class="hint">No chapters yet.</div>'}
   </div>`;
+}
+
+// For readers: a chapter is a line with its number and its name, and opens the list of its readings.
+function chapterRowHtml(c, chapterLabel, posts, canEdit, docById) {
+  const isOpen = expandedChapters.has(c.id);
+  return `
+  <div class="fp-chapter" data-chapter-block="${c.id}">
+    <button type="button" class="fp-chapter-head" data-toggle-chapter="${c.id}" aria-expanded="${isOpen}">
+      <b>${esc(chapterLabel)}</b><span class="fp-chapter-title" dir="auto"${urdu(c.title)}>${esc(c.title)}</span>
+      <span class="fp-soft">${plural(posts.length, 'reading')}</span><span class="fp-arrow" aria-hidden="true"></span>
+    </button>
+    <div class="fp-chapter-body"${isOpen ? '' : ' hidden'}>${readingsHtml(posts, docById)}</div>
+  </div>`;
+}
+
+// Each reading is a line to touch, with its Urdu title under the other one; it opens its page of the book.
+function readingsHtml(posts, docById) {
+  if (!posts.length) return '<div class="hint">There is nothing to read here yet.</div>';
+  return posts.map(p => {
+    const ur = (docById[p.document_id] || {}).ur_title;
+    const here = reader.bookmarkPostId === p.id;
+    return `<button type="button" class="fp-reading" data-read-post="${p.id}" data-post-row="${p.id}">
+      ${p.image_path ? `<img src="${esc(thumbnailUrl(p.image_path))}" alt="" class="fp-post-thumb" loading="lazy">` : ico('book')}
+      <span class="fp-reading-text"><span dir="auto"${urdu(p.title)}>${esc(p.title)}</span>${ur && ur !== p.title ? `<span dir="rtl" lang="ur">${esc(ur)}</span>` : ''}
+        ${here ? `<span class="fp-toc-bookmark">${ico('bookmark')} your bookmark</span>` : ''}</span>
+    </button>`;
+  }).join('');
 }
 
 // Title + description, used both to create a new module (pathId given, module null) and to
@@ -909,10 +1032,11 @@ function openModulePopup({ pathId, module = null, sequence = 0, onSaved }) {
     <div class="panel overlay-panel">
       <h2 style="margin-top:0;">${module ? 'Edit module' : 'New module'}</h2>
       <div class="field"><label>Title</label><input id="fm-module-title" dir="auto" value="${esc(module ? module.title : '')}"></div>
-      <div class="field"><label>Description <span class="hint">(optional)</span></label><textarea id="fm-module-desc" dir="auto" rows="3">${esc(module ? module.description || '' : '')}</textarea></div>
+      <div class="field"><label>Description <span class="hint">(optional)</span></label><textarea id="fm-module-desc" dir="auto" rows="4">${esc(module ? module.description || '' : '')}</textarea>
+        <div class="hint">The first line is shown under the title, in the list: keep it short. The lines after it are read when the module is open. A line that begins with "Draft note:" is seen only by the formatori.</div></div>
       <div class="field"><label>Starts a part <span class="hint">(optional)</span></label><input id="fm-module-part" dir="auto" placeholder="For example: The Story" value="${esc(module ? module.part_title || '' : '')}">
         <div class="hint">Write the part's name only on its first module. The modules after it belong to the same part until another module starts a new one.</div></div>
-      ${pictureFieldHtml('fm-module', module && module.image_path, 'optional: shown at the top of the module and on its posts that have none')}
+      ${pictureFieldHtml('fm-module', module && module.image_path, 'optional: shown small, and only in the path of the Gen 4')}
       <div class="hint" id="fm-module-error"></div>
       <div class="btn-row" style="justify-content:flex-end;">
         <button class="btn secondary" id="fm-module-cancel">Cancel</button>
@@ -983,14 +1107,14 @@ function quizBlockHtml(kind, moduleId, quiz, quizCtx) {
   const manageOpen = quizManageOpen.has(quiz.id);
   const takeOpen = quizTakeOpen.has(quiz.id);
   return `
-    <div style="margin:6px 0;padding:8px;border:1px dashed var(--accent-soft);border-radius:6px;">
+    <div class="fp-quiz">
       <div class="btn-row" style="justify-content:space-between;flex-wrap:wrap;">
-        <div dir="auto"><strong>${esc(quiz.title)}</strong> <span class="hint">(pass ${quiz.pass_threshold_percent}%)</span>
+        <div dir="auto">${ico('pencil')} <strong>${esc(quiz.title)}</strong> <span class="hint">(pass ${quiz.pass_threshold_percent}%)</span>
           ${passed ? ' <span class="hint">&check; Passed</span>' : (latest ? ` <span class="hint">Last score: ${latest.score_percent}%</span>` : '')}
         </div>
         <div class="btn-row">
-          ${canManage ? `<button class="btn secondary" data-manage-quiz="${quiz.id}" style="padding:2px 8px;">${manageOpen ? 'Close' : 'Manage'}</button>` : ''}
-          ${canTake ? `<button class="btn secondary" data-take-quiz="${quiz.id}" style="padding:2px 8px;">${takeOpen ? 'Close' : (passed ? 'Retake' : 'Take quiz')}</button>` : ''}
+          ${canManage ? `<button class="btn secondary" data-manage-quiz="${quiz.id}">${manageOpen ? 'Close' : 'Manage'}</button>` : ''}
+          ${canTake ? `<button class="btn secondary" data-take-quiz="${quiz.id}">${takeOpen ? 'Close' : (passed ? 'Retake' : 'Take quiz')}</button>` : ''}
         </div>
       </div>
       ${manageOpen ? `<div id="fp-quiz-manage-${quiz.id}" style="margin-top:8px;">Loading...</div>` : ''}
@@ -1209,21 +1333,22 @@ function wireQuizActions(main, pathId, quizzes) {
   });
 }
 
+// For whoever prepares the path: a chapter with its tools, and its posts with the first lines of their texts.
 function renderChapterBlock(c, chapterLabel, posts, canEdit, docById, textById) {
   const isOpen = expandedChapters.has(c.id);
   return `
-  <div style="margin:8px 0 8px 16px;padding:8px;border:1px solid var(--accent-soft);border-radius:6px;" data-chapter-block="${c.id}">
-    <div class="btn-row" style="justify-content:space-between;">
-      <span style="font-weight:600;cursor:pointer;" data-toggle-chapter="${c.id}" dir="auto">${isOpen ? '&#9662;' : '&#9656;'} Chapter ${esc(chapterLabel)} &mdash; ${esc(c.title)} <span class="hint">(${posts.length})</span></span>
-      ${canEdit ? `<div class="btn-row">
-        <button class="btn secondary" data-move-chapter-up="${c.id}" style="padding:2px 6px;">&#9650;</button>
-        <button class="btn secondary" data-move-chapter-down="${c.id}" style="padding:2px 6px;">&#9660;</button>
-        <button class="btn secondary" data-rename-chapter="${c.id}" style="padding:2px 6px;">Rename</button>
-        <button class="btn secondary" data-add-post="${c.id}" style="padding:2px 6px;">+ Post</button>
-        <button class="btn danger" data-delete-chapter="${c.id}" style="padding:2px 6px;">Delete</button>
-      </div>` : ''}
+  <div class="fp-chapter" data-chapter-block="${c.id}">
+    <button type="button" class="fp-chapter-head" data-toggle-chapter="${c.id}" aria-expanded="${isOpen}">
+      <b>${esc(chapterLabel)}</b><span class="fp-chapter-title" dir="auto"${urdu(c.title)}>${esc(c.title)}</span>
+      <span class="fp-soft">${plural(posts.length, 'reading')}</span><span class="fp-arrow" aria-hidden="true"></span>
+    </button>
+    <div class="fp-chapter-body"${isOpen ? '' : ' hidden'}>
+      <div class="fp-edit-row">
+        ${smallBtn('data-move-chapter-up', c.id, '&#9650;', 'Move up')}${smallBtn('data-move-chapter-down', c.id, '&#9660;', 'Move down')}
+        ${smallBtn('data-rename-chapter', c.id, 'Rename', 'Rename chapter')}${smallBtn('data-add-post', c.id, '+ Post', 'Add a post')}${smallBtn('data-delete-chapter', c.id, 'Delete', 'Delete chapter', 'danger')}
+      </div>
+      ${posts.length ? posts.map(p => renderPostRow(p, canEdit, docById[p.document_id], textById[p.document_id])).join('') : '<div class="hint">No posts yet.</div>'}
     </div>
-    ${isOpen ? `<div style="margin-top:6px;">${posts.length ? posts.map(p => renderPostRow(p, canEdit, docById[p.document_id], textById[p.document_id])).join('') : '<div class="hint">No posts yet.</div>'}</div>` : ''}
   </div>`;
 }
 
@@ -1264,11 +1389,15 @@ async function reorderSibling(table, siblings, id, dir, onDone) {
 function wireTreeActions(main, pathId, modules, chapters, posts, canEdit) {
   const refresh = () => renderPathDetail(main, pathId);
 
-  document.querySelectorAll('[data-toggle-chapter]').forEach(el => el.addEventListener('click', () => {
-    const id = parseInt(el.dataset.toggleChapter, 10);
-    if (expandedChapters.has(id)) expandedChapters.delete(id); else expandedChapters.add(id);
-    refresh();
+  // Opening and closing asks nothing of the network: everything is already on the page.
+  const toggles = (attr, open) => main.querySelectorAll(`[${attr}]`).forEach(el => el.addEventListener('click', () => {
+    const id = parseInt(el.getAttribute(attr), 10), on = !open.has(id);
+    if (on) open.add(id); else open.delete(id);
+    el.setAttribute('aria-expanded', String(on));
+    el.nextElementSibling.hidden = !on;
   }));
+  toggles('data-toggle-module', expandedModules);
+  toggles('data-toggle-chapter', expandedChapters);
 
   // Opens the post as a page of the book, over the path (no longer the Library).
   document.querySelectorAll('[data-read-post]').forEach(btn => btn.addEventListener('click', () => {
