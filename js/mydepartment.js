@@ -928,7 +928,7 @@ async function renderUsersStatsPanel(box) {
       <div class="field-grid" style="margin-top:10px;">
         <div class="field"><label>Standing</label>${breakdownList(byStanding, k => k === 'not_set' ? 'Not set' : k)}</div>
         <div class="field"><label>Gender</label>${breakdownList(byGender, k => GENDER_LABELS[k] || k)}</div>
-        <div class="field" style="grid-column:span 2;"><label>Age bracket</label>${breakdownList(byAgeBracket, ageBracketLabel)}<div class="hint">${fromDate} of ${bracketRows.length} from a date of birth; the others as declared, or not set.</div></div>
+        <div class="field field-two"><label>Age bracket</label>${breakdownList(byAgeBracket, ageBracketLabel)}<div class="hint">${fromDate} of ${bracketRows.length} from a date of birth; the others as declared, or not set.</div></div>
       </div>
       <h3 style="margin:16px 0 4px;">Formation Paths enrollment</h3>
       <div class="field-grid">

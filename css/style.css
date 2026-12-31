@@ -24,13 +24,13 @@
   --danger: #a13a2e; --danger-ink: #ffffff; --good: #3d7d3d; --wait: #b97a12;
   --shadow: 0 1px 2px rgba(59, 36, 22, .10), 0 4px 14px rgba(59, 36, 22, .08);
   --shadow-lg: 0 2px 6px rgba(59, 36, 22, .16), 0 18px 44px rgba(59, 36, 22, .30);
-  --btn-light: linear-gradient(rgba(255, 255, 255, .13), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, .12));
+  --btn-light: linear-gradient(rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, .12));
   --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 3px rgba(59, 36, 22, .30);
   --c-start: #955600; --c-library: #3B6B38; --c-myspace: #38489A; --c-share: #7A3868; --c-formation: #1D6A70; --sec-ink: #ffffff;
   --c-boards: #9A3B2F; --c-readings: #6B4FA0; --c-report: #7A5F12; --c-profile: #4A5A6A; --c-books: #1F4E79;
   --c-work: #7a5b0f; --place: #7a5b0f; --place-ink: #ffffff; --c-dept: #0B6E99; --st-red: #A13A2E; --st-amber: #8A5A00; --st-blue: #2457A6; --st-violet: #6B4FA0; --st-green: #2F6B3A; --st-grey: #5E5A54;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --bg: #17100b; --page: #1d140d; --rec-text: #f0958a; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
@@ -45,18 +45,21 @@
     --c-work: #EBC77A; --place: #4d390f; --place-ink: #f8e3b0; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
   }
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #17100b; --page: #1d140d; --rec-text: #f0958a; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
-  --accent: #e3ae5c; --accent-ink: #2a180c; --accent-soft: #3d2b1c; --gold: #e3ae5c; --ring: #e3ae5c; --link: #9ec5ee;
-  --danger: #e88878; --danger-ink: #2a0f08; --good: #8fc487; --wait: #e5b45a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 4px 14px rgba(0, 0, 0, .28);
-  --shadow-lg: 0 2px 6px rgba(0, 0, 0, .5), 0 18px 44px rgba(0, 0, 0, .65);
-  --btn-light: linear-gradient(rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, .08));
-  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 3px rgba(0, 0, 0, .5);
-  --c-start: #E9AB3C; --c-library: #8FC487; --c-myspace: #A3B2F2; --c-share: #DA9DCB; --c-formation: #7ECBCB; --sec-ink: #1a150d;
-  --c-boards: #F0A091; --c-readings: #C4B0F0; --c-report: #E0C56A; --c-profile: #AEBBC8; --c-books: #9EC5EE;
-  --c-work: #EBC77A; --place: #4d390f; --place-ink: #f8e3b0; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
+/* Only on the screen: paper is always white, and by night the letters would be printed pale on it. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #17100b; --page: #1d140d; --rec-text: #f0958a; --panel: #271b13; --ink: #f6ead6; --ink-soft: #c2b09a; --line: #443224; --field-line: #8d745a;
+    --accent: #e3ae5c; --accent-ink: #2a180c; --accent-soft: #3d2b1c; --gold: #e3ae5c; --ring: #e3ae5c; --link: #9ec5ee;
+    --danger: #e88878; --danger-ink: #2a0f08; --good: #8fc487; --wait: #e5b45a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 4px 14px rgba(0, 0, 0, .28);
+    --shadow-lg: 0 2px 6px rgba(0, 0, 0, .5), 0 18px 44px rgba(0, 0, 0, .65);
+    --btn-light: linear-gradient(rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, .08));
+    --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 3px rgba(0, 0, 0, .5);
+    --c-start: #E9AB3C; --c-library: #8FC487; --c-myspace: #A3B2F2; --c-share: #DA9DCB; --c-formation: #7ECBCB; --sec-ink: #1a150d;
+    --c-boards: #F0A091; --c-readings: #C4B0F0; --c-report: #E0C56A; --c-profile: #AEBBC8; --c-books: #9EC5EE;
+    --c-work: #EBC77A; --place: #4d390f; --place-ink: #f8e3b0; --c-dept: #7CC4E8; --st-red: #F0958A; --st-amber: #E5B45A; --st-blue: #8FB8F5; --st-violet: #C4B0F0; --st-green: #8FC487; --st-grey: #B8AE9E;
+  }
 }
 /* Atkinson Hyperlegible Next (Braille Institute, OFL, fonts/OFL-AtkinsonHyperlegibleNext.txt): made for those who see little, so that
    I, l and 1, or O and 0, are not confused. One file for all weights. Inside the app, as the Urdu, so it works without internet. */
@@ -698,7 +701,8 @@ body:not(.is-operator):not(.is-leader) .toast-notification ~ .toast-notification
 .help-row:hover, .help-row:focus-visible { background: var(--accent-soft); }
 .help-row-title { display: block; font-weight: 600; font-size: var(--fs-3); }
 .help-row-summary { display: block; margin-top: 2px; font-size: var(--fs-1); color: var(--ink-soft); }
-.help-q { width: 26px; height: 26px; padding: 0; margin-inline-start: 6px; vertical-align: middle; font-size: var(--fs-1); font-weight: 700; line-height: 1; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 50%; cursor: pointer; }
+.help-q { position: relative; width: 32px; height: 32px; padding: 0; margin-inline-start: 6px; vertical-align: middle; font-size: var(--fs-1); font-weight: 700; line-height: 1; color: var(--accent); background: transparent; border: 1px solid var(--accent); border-radius: 50%; cursor: pointer; }
+.help-q::after { content: ""; position: absolute; inset: -7px; } /* as wide as a finger */
 .help-guide { font-size: var(--fs-3); line-height: 1.65; color: var(--ink); overflow-wrap: anywhere; }
 .help-guide h1 { margin: 10px 0 8px; font-size: var(--fs-7); line-height: 1.3; }
 .help-guide h2 { margin: 24px 0 8px; padding: 0; font-size: var(--fs-5); border: 0; }
@@ -819,7 +823,7 @@ input.switch:disabled { opacity: .6; cursor: wait; }
 .report-kind-icon { font-size: var(--fs-8); line-height: 1; color: var(--sec, var(--accent)); }
 .report-kind[aria-pressed="true"] { border-color: var(--sec, var(--accent)); background: var(--accent-soft); outline: 3px solid var(--sec, var(--accent)); outline-offset: 1px; }
 /* Voice messages (core.js mountVoiceRecorder): a large red button, a clock, then the recording. */
-.btn.voice-btn { background-color: var(--rec); color: var(--rec-ink); font-size: var(--fs-4); min-height: 56px; padding: 12px 24px; border-radius: 28px; }
+.btn.voice-btn { background: var(--rec); color: var(--rec-ink); font-size: var(--fs-4); min-height: 56px; padding: 12px 24px; border-radius: 28px; }
 .voice-recording { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .voice-clock { font-size: var(--fs-5); font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; }
 .voice-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--rec); animation: voice-blink 1s ease-in-out infinite; }
@@ -1064,6 +1068,7 @@ input[type="checkbox"]:not(.switch), input[type="radio"] { width: 20px; height: 
 /* A choice with its box, as tall as a finger. */
 .check-line { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-size: var(--fs-3); font-weight: 400; cursor: pointer; }
 .check-line input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--sec, var(--accent)); }
+@media (min-width: 701px) { .field-two { grid-column: span 2; } }
 .field-grid > .check-line { align-self: end; margin-bottom: 10px; }
 .more-notes { margin: 0 0 12px; } .more-notes summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; }
 .more-notes summary::before { content: "\25B8"; } .more-notes[open] summary::before { content: "\25BE"; }
@@ -1843,8 +1848,8 @@ table.dep-table tbody tr { cursor: default; }
 #main[data-section="books"] > .panel:first-child > .books-top > h2::before { content: ""; flex: 0 0 30px; width: 30px; height: 30px; background: currentColor; -webkit-mask: var(--sec-icon) center / contain no-repeat; mask: var(--sec-icon) center / contain no-repeat; }
 #main[data-section="books"] > .panel:first-child:has(> .books-top) { border-top: 0; }
 #main[data-section="books"] > .panel:first-child > .books-top + .hint { margin-top: 0 !important; }
-/* The "?" beside a heading on its colour. */
-#main[data-section] > .panel:first-child > h2:first-child .help-q { background: transparent; color: var(--sec-ink); border-color: var(--sec-ink); }
+/* The "?" beside a heading on its colour; on a white heading (the pages of the work) it keeps its own colour, or it would be white on white. */
+#main:is([data-section="boards"], [data-section="formation"], [data-section="sharewithus"], [data-section="jointeam"]) > .panel:first-child > h2:first-child .help-q { background: transparent; color: var(--sec-ink); border-color: var(--sec-ink); }
 /* With very large text the field would be left with a few letters: Search goes under it. */
 .lib-head { container-type: inline-size; }
 @container (max-width: 260px) {

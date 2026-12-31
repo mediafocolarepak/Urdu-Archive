@@ -14,7 +14,6 @@ const PRECACHE_URLS = [
   './css/style.css',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png',
   './fonts/NotoNastaliqUrdu-Regular.woff2',
   './fonts/NotoNastaliqUrdu-Bold.woff2',
   './fonts/AtkinsonHyperlegibleNext.woff2',
