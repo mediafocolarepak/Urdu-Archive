@@ -1,7 +1,7 @@
--- 205: the Help guides reread one by one at the end of the restyling (phase 6, 2026-12-31), in English and Italian.
+-- 210: the Help guides reread one by one at the end of the restyling (phase 6, 2026-12-31), in English and Italian.
 -- They named buttons that have another name now, or another place: "Read", "To listen or watch", the Library of
 -- Coordinators and Admins, the tokens and the certificates (in My Profile since 2026-11-23), Find work in the bar of My work.
--- Run AFTER 204, and after the code of the same pull request is live. The Urdu ones are in 206.
+-- Run AFTER 204, and after the code of the same pull request is live. The Urdu ones are in 211.
 -- Changes only these sentences, and does nothing where a sentence has been edited in the app. Safe to run again.
 
 do $m$
@@ -36,7 +36,7 @@ begin
     ) as t(slug, was, now_is)
   loop
     update public.help_pages h
-       set html_content = replace(h.html_content, c.was, c.now_is), updated_at = now(), updated_by_email = 'migration 205'
+       set html_content = replace(h.html_content, c.was, c.now_is), updated_at = now(), updated_by_email = 'migration 210'
      where h.slug = c.slug and strpos(h.html_content, c.was) > 0 and strpos(h.html_content, c.now_is) = 0;
   end loop;
 end $m$;
