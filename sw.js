@@ -2,7 +2,7 @@
 // Cache name is keyed to the same ?v= deploy version already used across the app's own
 // script/style tags (see index.html), so a new deploy gets a fresh cache automatically -
 // old caches are dropped in 'activate' below.
-const CACHE_VERSION = '20261231074429';
+const CACHE_VERSION = '20261231103225';
 const CACHE_NAME = 'urdu-archive-' + CACHE_VERSION;
 
 // Only same-origin static assets are ever cached. Supabase (API/Auth/Storage) and Google
@@ -14,7 +14,6 @@ const PRECACHE_URLS = [
   './css/style.css',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png',
   './fonts/NotoNastaliqUrdu-Regular.woff2',
   './fonts/NotoNastaliqUrdu-Bold.woff2',
   './fonts/AtkinsonHyperlegibleNext.woff2',
