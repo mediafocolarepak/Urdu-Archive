@@ -1,5 +1,5 @@
--- 206: the same corrections as 205 in the Urdu guides (restyling, phase 6, 2026-12-31).
--- Almost only names of buttons, which stay in Latin letters. Drafts stay drafts. Run after 205.
+-- 211: the same corrections as 210 in the Urdu guides (restyling, phase 6, 2026-12-31).
+-- Almost only names of buttons, which stay in Latin letters. Drafts stay drafts. Run after 210.
 -- Changes only these sentences, and does nothing where a sentence has been edited in the app. Safe to run again.
 
 do $m$
@@ -21,7 +21,7 @@ begin
     ) as t(slug, was, now_is)
   loop
     update public.help_pages h
-       set html_content = replace(h.html_content, c.was, c.now_is), updated_at = now(), updated_by_email = 'migration 206'
+       set html_content = replace(h.html_content, c.was, c.now_is), updated_at = now(), updated_by_email = 'migration 211'
      where h.slug = c.slug and strpos(h.html_content, c.was) > 0 and strpos(h.html_content, c.now_is) = 0;
   end loop;
 end $m$;
