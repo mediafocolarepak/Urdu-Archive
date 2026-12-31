@@ -1,6 +1,6 @@
 -- 208: the two guides of the Formation Paths, in English and Italian, after their new look (Owner's decision, 2026-12-31):
 -- two ways to use a path (Read on your own, Follow the course), modules on one line, "Prepare this path" for the formatori.
--- Run AFTER 205, and after the code of the same pull request is live. The Urdu ones are in 209.
+-- Run AFTER 210, and after the code of the same pull request is live. The Urdu ones are in 209.
 -- Changes only these sentences, and does nothing where a sentence has been edited in the app. Safe to run again.
 
 do $m$

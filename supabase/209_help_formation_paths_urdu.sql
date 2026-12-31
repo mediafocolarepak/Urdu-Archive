@@ -1,5 +1,5 @@
 -- 209: the same changes as 208 in the Urdu guides (2026-12-31). Written with the Focolare translation guide; to be read by an
--- Urdu reader. Drafts stay drafts. Run after 206 and 208.
+-- Urdu reader. Drafts stay drafts. Run after 211 and 208.
 -- Changes only these sentences, and does nothing where a sentence has been edited in the app. Safe to run again.
 
 do $m$
