@@ -1,15 +1,15 @@
 // My work of Admins and Coordinators (Owner's decision, 2026-11-27, Documentazione/ADMIN_Proposta_regia.html): the Overview
-// opens first and says what waits for this person, oldest first; every box leads to where it is done. On a computer the tools
+// opens first and says what waits for this person, oldest first; every line leads to where it is done. On a computer the tools
 // are in the bar on the left, in groups (app.js workMenu); on a phone they are listed here, under what waits.
 // Step B (migration 187): what falls due, how we are, how far the archive is. Without 187 those boxes are simply not there.
 // Step C (migration 188): the last 12 weeks, readings by branch, "since your last visit", favourites, "Go to..." and
 // "Print the week". Without 188 those are simply not there.
 
-import { ico } from './icons.js?v=20261230221119';
-import { sb, State, esc, isAdmin, isDeptMember, today, popupShell, labelOf } from './core.js?v=20261230221119';
-import { departmentsWaiting, renderDepartmentsOverviewView } from './mydepartment.js?v=20261230221119';
-import { deptLabel } from './deptui.js?v=20261230221119';
-import { openFindWork } from './findwork.js?v=20261230221119';
+import { ico } from './icons.js?v=20261231073443';
+import { sb, State, esc, isAdmin, isDeptMember, today, popupShell, labelOf } from './core.js?v=20261231073443';
+import { departmentsWaiting, renderDepartmentsOverviewView } from './mydepartment.js?v=20261231073443';
+import { deptLabel } from './deptui.js?v=20261231073443';
+import { openFindWork } from './findwork.js?v=20261231073443';
 
 const quietly = promise => Promise.resolve(promise).then(r => (r && !r.error ? r.data : null), () => null);
 const daysSince = when => (when ? Math.max(0, Math.round((new Date(today() + 'T00:00') - new Date(String(when).slice(0, 10) + 'T00:00')) / 86400000)) : null);
@@ -38,7 +38,8 @@ export async function loadWaiting() {
   ];
   const red = State.policyValues.waiting_red_days ?? 7;
   for (const x of items) x.late = x.late || (x.oldest !== null && x.oldest !== undefined && x.oldest > red);
-  items.sort((a, b) => (!a.count - !b.count) || ((b.oldest ?? -1) - (a.oldest ?? -1)));
+  // What is late first, then the oldest.
+  items.sort((a, b) => (!a.count - !b.count) || (!!b.late - !!a.late) || ((b.oldest ?? -1) - (a.oldest ?? -1)));
   return { items, total: items.reduce((n, x) => n + x.count, 0) };
 }
 
@@ -127,16 +128,19 @@ function archiveBars(x) {
   ].map(([what, has, of, colour, open]) => ({ what, has: has || 0, of: of || 0, colour, open }));
 }
 
-function boardHtml(deadlines, health, bars, extra = '') {
-  const n = x => Number(x).toLocaleString('en');
-  return `<div class="ov-board">
-    ${deadlines ? `<section class="ov-box"><h3 class="ov-h">Deadlines <span class="hint">the next 30 days</span></h3>
+// Two parts: beside what waits (what falls due, how we are), and under it (the last weeks, the archive).
+function sideHtml(deadlines, health) {
+  return `${deadlines ? `<section class="ov-box"><h3 class="ov-h">Deadlines <span class="hint">the next 30 days</span></h3>
       ${deadlines.length ? deadlines.map((d, i) => { const k = daysTo(d.date); return `<button type="button" class="ov-row" data-due="${i}"><span class="ov-when ${k < 0 ? 'late' : k <= 7 ? 'soon' : ''}">${esc(dueText(d.date))}</span><span class="ov-text" dir="auto">${esc(d.text)}</span></button>`; }).join('')
         : '<p class="hint">Nothing falls due in the next 30 days.</p>'}</section>` : ''}
     ${health.length ? `<section class="ov-box"><h3 class="ov-h">How we are</h3>
-      ${health.map((h, i) => `<${h.open ? 'button type="button"' : 'div'} class="ov-row" data-health="${i}"><span class="ov-dot ov-${h.tone}" aria-hidden="true"></span><span class="ov-text">${esc(h.text)}</span></${h.open ? 'button' : 'div'}>`).join('')}</section>` : ''}
+      ${health.map((h, i) => `<${h.open ? 'button type="button"' : 'div'} class="ov-row" data-health="${i}"><span class="ov-dot ov-${h.tone}" aria-hidden="true"></span><span class="ov-text">${esc(h.text)}</span></${h.open ? 'button' : 'div'}>`).join('')}</section>` : ''}`;
+}
+function boardHtml(bars, extra = '') {
+  const n = x => Number(x).toLocaleString('en');
+  return `<div class="ov-board">
     ${extra}
-    ${bars.length ? `<section class="ov-box ov-box-wide"><h3 class="ov-h">The archive: how far we are <span class="hint">each line opens Find work</span></h3>
+    ${bars.length ? `<section class="ov-box"><h3 class="ov-h">The archive: how far we are <span class="hint">each line opens Find work</span></h3>
       ${bars.map((b, i) => `<button type="button" class="ov-bar" data-bar="${i}" style="--sec:var(--c-${b.colour})"><span class="ov-bar-t"><span>${esc(b.what)}</span><b>${n(b.has)} of ${n(b.of)}</b></span>
         <span class="ov-track" aria-hidden="true"><span style="width:${b.of ? Math.round((100 * b.has) / b.of) : 0}%"></span></span></button>`).join('')}</section>` : ''}
   </div>`;
@@ -184,10 +188,10 @@ function trendsHtml(t) {
     const p = periodOf(W, key, from);
     const value = key === 'visits' ? (p.now.days ? (p.now.sum / p.now.days).toFixed(p.now.sum / p.now.days < 10 ? 1 : 0) : '0') : n0(p.now.sum);
     const ch = p.change === null ? '' : `<span class="ov-change">${p.change > 0 ? '&#9650;' : p.change < 0 ? '&#9660;' : '='} ${Math.abs(p.change)}%</span>`;
-    const note = key === 'visits' ? `${since > W[0].week ? `Counted since ${shortDate(since)}. ` : ''}${roles ? `In 12 weeks: ${roles}` : ''}` : '';
-    return `<div class="ov-trend"><span class="ov-trend-t"><b>${what}</b><span class="ov-trend-v">${value} <span class="hint">${unit}</span> ${ch}</span>${note ? `<span class="hint">${esc(note)}</span>` : ''}</span>${sparkHtml(W, key, from, what)}</div>`;
+    return `<div class="ov-trend"><span class="ov-trend-t"><b>${what}</b><span class="ov-trend-v">${value} <span class="hint">${unit}</span> ${ch}</span></span>${sparkHtml(W, key, from, what)}</div>`;
   }).join('');
-  return `<section class="ov-box ov-box-wide"><h3 class="ov-h">The last 12 weeks <span class="hint">the arrows compare the last 4 weeks with the 4 before</span></h3><div class="ov-trends">${rows}</div></section>`;
+  const note = since ? `${since > W[0].week ? `People counted since ${shortDate(since)}. ` : ''}${roles ? `People in 12 weeks: ${roles}` : ''}` : '';
+  return `<section class="ov-box ov-box-wide"><h3 class="ov-h">The last 12 weeks <span class="hint">the arrows compare the last 4 weeks with the 4 before</span></h3><div class="ov-trends">${rows}</div>${note ? `<p class="hint ov-trends-note">${esc(note)}</p>` : ''}</section>`;
 }
 // Readings by branch of the Focolare (Owner's request, 2026-11-27): how many, never who nor what.
 function branchesHtml(t) {
@@ -196,7 +200,7 @@ function branchesHtml(t) {
   const name = b => (b === 'none' ? 'Not said in the profile' : labelOf(list, b));
   const max = Math.max(1, ...t.branches.map(b => b.opens + b.plays));
   const from = t.branches_since && t.branches_since > t.weeks[0].week ? `Since ${shortDate(t.branches_since)}` : 'In 12 weeks';
-  return `<section class="ov-box ov-box-wide"><h3 class="ov-h">Readings by branch <span class="hint">${esc(from)}, how many and never who</span></h3>
+  return `<section class="ov-box"><h3 class="ov-h">Readings by branch <span class="hint">${esc(from)}, how many and never who</span></h3>
     ${t.branches.length ? t.branches.map(b => `<div class="ov-bar ov-bar-static" style="--sec:var(--c-readings)"><span class="ov-bar-t"><span>${esc(name(b.branch))}</span><b>${n0(b.opens)} opened · ${n0(b.plays)} heard</b></span>
       <span class="ov-track" aria-hidden="true"><span style="width:${Math.round((100 * (b.opens + b.plays)) / max)}%"></span></span></div>`).join('')
       : '<p class="hint">Counted from today. Nothing yet.</p>'}</section>`;
@@ -307,21 +311,24 @@ export async function renderOverviewView(main, menu) {
   const health = healthRows(board, ticks, () => renderOverviewView(main, menu));
   const bars = archiveBars(arch);
   const waiting = w.items.filter(x => x.count), clear = w.items.filter(x => !x.count);
-  const extra = trendsHtml(trends) + branchesHtml(trends);
+  const extra = trendsHtml(trends) + branchesHtml(trends), most = Math.max(1, ...waiting.map(x => x.count));
   main.innerHTML = `
     <div class="panel ov-head"><div class="ov-head-top"><h2>Overview <span class="ov-print-date">${esc(new Date(today() + 'T00:00').toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' }))}</span></h2>
       <div class="btn-row ov-head-btns"><button type="button" class="btn secondary" id="ov-goto">${ico('search')} Go to&hellip;</button><button type="button" class="btn secondary" id="ov-fav">&#9734; Favourites</button><button type="button" class="btn secondary" id="ov-print">Print the week</button></div></div>
-      <p class="hint">${w.total ? `${w.total} ${w.total === 1 ? 'thing is' : 'things are'} waiting for you. The oldest first.` : 'Nothing is waiting for you. Thank you!'}</p>
+      <p class="ov-total">${w.total ? `${w.total} ${w.total === 1 ? 'thing is' : 'things are'} waiting for you.` : 'Nothing is waiting for you. Thank you!'}</p>
       ${sinceHtml(trends, lastVisit)}</div>
-    <section class="ov-section">
-      <h3 class="ov-h">Waiting for you</h3>
-      <div class="ov-wait-grid">
+    <div class="ov-section ov-first${board || arch ? '' : ' ov-alone'}">
+    <section class="ov-box">
+      <h3 class="ov-h">Waiting for you <span class="hint">the oldest first</span></h3>
+      <div class="ov-wait-list">
         ${waiting.map((x, i) => `<button type="button" class="ov-wait${x.late ? ' ov-late' : ''}" data-i="${i}" style="--sec:var(--c-${x.colour})">
-          <span class="ov-num">${x.count}</span><span class="ov-what">${esc(x.what)}</span><span class="ov-age">${esc(ageText(x))}</span></button>`).join('')}
+          <span class="ov-num">${x.count}</span><span class="ov-what">${esc(x.what)}</span><span class="ov-meter" aria-hidden="true"><span style="width:${Math.max(4, Math.round((100 * x.count) / most))}%"></span></span><span class="ov-age">${x.late ? `${ico('warning')} ` : ''}${esc(ageText(x))}</span></button>`).join('')}
       </div>
       ${clear.length ? `<p class="hint ov-clear">Nothing waiting: ${clear.map(x => esc(x.what)).join(' · ')}</p>` : ''}
     </section>
-    ${board || arch || extra ? `<div class="ov-section">${boardHtml(deadlines, health, bars, extra)}</div>` : ''}
+    <div class="ov-side">${sideHtml(deadlines, health)}</div>
+    </div>
+    ${extra || bars.length ? `<div class="ov-section">${boardHtml(bars, extra)}</div>` : ''}
     <section class="ov-section ov-tools">
       <h3 class="ov-h">Tools</h3>
       ${menu.filter(([group]) => group).map(([group, items]) => `<h4 class="ov-group">${esc(group)}</h4><div class="ov-tool-list">${items.map(([id, label]) => `<button type="button" class="ov-tool" data-tool="${id}">${esc(label)}<span class="start-chevron" aria-hidden="true">&rsaquo;</span></button>`).join('')}</div>`).join('')}

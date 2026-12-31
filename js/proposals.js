@@ -3,14 +3,14 @@
 // alone publishes. Everything goes through server functions, in one transaction: this module only
 // collects and shows, and the database is the real gate.
 
-import { ico } from './icons.js?v=20261230221119';
+import { ico } from './icons.js?v=20261231073443';
 import {
   sb, State, esc, withStatus, optionsHtml, labelOf, isAdmin, isCoordinator, canManageReserved, canWrite, BUCKET, likeSafe,
   titleOverlapScore, ACCESS_LEVELS, readPdfPageCountFromBlob, getDriveAccessToken, uploadPdfToGDrive,
   AUDIO_BUCKET, AUDIO_FORMATS, audioFileProblem, audioDurationOf, HIDDEN_DOC_STATUSES, isMediaLinkOk, videoLinkHtml, mountAudioPlayer,
   helpLinkHtml, textDir, confirmPopup, promptPopup, loadLibrary
-} from './core.js?v=20261230221119';
-import { fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261230221119';
+} from './core.js?v=20261231073443';
+import { fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261231073443';
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // the Supabase Free plan's limit per file
 const FORMATS = [['DOC', 'Text or PDF'], ['AUD', 'Audio'], ['VID', 'Video']];
@@ -98,7 +98,7 @@ export async function renderProposalsView(main) {
   if (isAdmin()) tabs.push(['drive', 'Files for Drive']);
   if (!tabs.some(([id]) => id === currentTab)) currentTab = 'mine';
   main.innerHTML = `
-    <div class="panel">
+    <div class="panel work-head">
       <h2>Proposals ${helpLinkHtml('propose')}</h2>
       <p class="hint">New content reaches the archive through a shared review: nobody publishes alone. Boards are separate, and what is posted there is not in the archive.</p>
       ${tabs.length > 1 ? `<div class="btn-row">${tabs.map(([id, label]) => `<button class="btn ${id === currentTab ? '' : 'secondary'}" data-prop-tab="${id}">${esc(label)}</button>`).join('')}</div>` : ''}
@@ -164,8 +164,8 @@ async function renderMine(main, body) {
     <div class="panel">
       <div class="btn-row" style="margin-top:0;"><button class="btn" id="prop-new">+ New proposal</button></div>
       ${rows.length ? rows.map(r => `
-        <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
-          <div style="font-weight:600;" dir="auto">${esc(r.title) || '<span class="hint">(no title yet)</span>'}</div>
+        <div class="list-row" data-id="${esc(r.id)}">
+          <div class="list-row-title" dir="auto">${esc(r.title) || '<span class="hint">(no title yet)</span>'}</div>
           <div class="hint">${mineStateHtml(r)} &middot; ${esc(r.version_count)} version${r.version_count === 1 ? '' : 's'}</div>
           ${versionLines.get(r.id) ? `<div style="margin-top:4px;">${versionLines.get(r.id)}</div>` : ''}
           ${r.decision_note ? `<p style="white-space:pre-wrap;margin:6px 0;" dir="auto"><b>Reviewer's note:</b> ${esc(r.decision_note)}</p>` : ''}
@@ -861,8 +861,8 @@ async function renderQueue(main, body) {
     <div class="panel">
       <p class="hint" style="margin-top:0;">Oldest first. Who proposed each one isn't shown. Taking a proposal holds it for you for 48 hours; after that it comes back here by itself.</p>
       ${rows.length ? rows.map(r => `
-        <div class="subpanel" data-id="${esc(r.id)}" style="margin-top:12px;">
-          <div style="font-weight:600;" dir="auto">${esc(r.title)}</div>
+        <div class="list-row" data-id="${esc(r.id)}">
+          <div class="list-row-title" dir="auto">${esc(r.title)}</div>
           <div class="hint">${esc(r.languages)} &middot; waiting ${r.days_waiting === 0 ? 'since today' : `${esc(r.days_waiting)} day${r.days_waiting === 1 ? '' : 's'}`}</div>
           ${versionLines.get(r.id) ? `<div style="margin-top:4px;">${versionLines.get(r.id)}</div>` : ''}
           <div>

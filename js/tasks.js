@@ -7,9 +7,9 @@
 // un'operazione tecnica). RLS impedisce di toccare un task preso da qualcun altro (vedi
 // 34_task_store.sql) - i pulsanti qui sotto rispecchiano solo quel vincolo, non lo sostituiscono.
 
-import { ico } from './icons.js?v=20261230221119';
-import { helpLinkHtml, popupShell, showGoodPracticesModal, sb, State, esc, today, canWrite, canReviewApplications, isAdmin, withStatus, nameMapForEmails, optionsHtml, labelOf, BUCKET, downloadInpFromGDrive, getDriveAccessToken, uploadInpToGDrive, computeFileName, uniqueFileName, nextDocumentId, confirmPopup, promptPopup, nameMapForIds, authorNames, errorText, archiveFileEnding, asArchiveFile, ARCHIVE_FILE_MAX } from './core.js?v=20261230221119';
-import { documentSources, fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261230221119';
+import { ico } from './icons.js?v=20261231073443';
+import { helpLinkHtml, popupShell, showGoodPracticesModal, sb, State, esc, today, canWrite, canReviewApplications, isAdmin, withStatus, nameMapForEmails, optionsHtml, labelOf, BUCKET, downloadInpFromGDrive, getDriveAccessToken, uploadInpToGDrive, computeFileName, uniqueFileName, nextDocumentId, confirmPopup, promptPopup, nameMapForIds, authorNames, errorText, archiveFileEnding, asArchiveFile, ARCHIVE_FILE_MAX } from './core.js?v=20261231073443';
+import { documentSources, fileSource, documentPane, openDocument, wireSplit } from './desk.js?v=20261231073443';
 
 function isOverdue(t) { return t.status === 'claimed' && t.due_date && t.due_date < today(); }
 function formatDate(d) { return d ? esc(d) : '—'; }
@@ -110,9 +110,9 @@ export async function renderTasksView(main) {
   if (!tabs.some(t => t.id === currentView)) currentView = 'store';
 
   main.innerHTML = `
-    <div class="panel">
+    <div class="panel work-head">
       <h2>Tasks ${helpLinkHtml('tasks')}</h2>
-      <div class="btn-row" style="margin-bottom:0;">
+      <div class="btn-row">
         ${tabs.map(t => `<button class="btn ${t.id === currentView ? '' : 'secondary'} tasks-nav-btn" data-view="${t.id}" aria-pressed="${t.id === currentView}">${t.label}</button>`).join('')}
         ${State.currentRole === 'operator' ? '<button class="btn secondary" id="tasks-good-practices">Good practices</button>' : ''}
       </div>
@@ -721,7 +721,7 @@ async function renderTeamView(body) {
 
   body.innerHTML = `
     <div class="field-grid">
-      <div class="field"><label><input type="checkbox" id="team-overdue"> Overdue only</label></div>
+      <div class="field" style="align-self:end;"><label class="check-line"><input type="checkbox" id="team-overdue"> Overdue only</label></div>
       <div class="field"><label>Category</label><select id="team-category">${optionsHtml(State.optionListsByName.task_category || [], '', true)}</select></div>
       <div class="field"><label>Operator</label><select id="team-operator"><option value="">All operators</option>${operators.map(o => `<option value="${o.user_id}">${esc(o.displayName)}</option>`).join('')}</select></div>
       <div class="field"><label>Status</label><select id="team-status"><option value="">All statuses</option>${Object.entries(STATUS_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
@@ -1055,7 +1055,7 @@ async function renderBudgetView(body) {
   const tile = (label, value) => `<div class="field"><label>${label}</label><div style="font-size:var(--fs-5);font-weight:600;">${esc(value)}</div></div>`;
   body.innerHTML = `
     <div class="panel">
-      <div class="field-grid">
+      <div class="field-grid budget-figures">
         ${tile('Budget', budget)}
         ${tile('Available', available)}
         ${tile('Posted, not claimed', openCredits)}

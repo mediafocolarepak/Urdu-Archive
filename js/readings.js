@@ -3,12 +3,12 @@
 // review. A recording stays on the phone (IndexedDB) until the server has confirmed it, so a phone call
 // or a closed page doesn't lose it. The database is the real gate: this module collects and shows.
 
-import { ico } from './icons.js?v=20261230221119';
+import { ico } from './icons.js?v=20261231073443';
 import { quiet,
   sb, State, esc, withStatus, labelOf, isAdmin, isCoordinator, isDeptMember, AUDIO_BUCKET, AUDIO_FORMATS,
   audioFileProblem, audioDurationOf, mountAudioPlayer, eraseMyAudioFiles,
   helpLinkHtml, confirmPopup, promptPopup
-} from './core.js?v=20261230221119';
+} from './core.js?v=20261231073443';
 
 // AAC in MP4 first, the likeliest to play on every phone; plain 'audio/mp4' can hold Opus, as in Chrome.
 const RECORD_FORMATS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -109,7 +109,7 @@ export async function renderReadingsView(main) {
   if (canSeeReaders) tabs.push(['readers', 'Readers']);
   if (!tabs.some(([id]) => id === currentTab)) currentTab = tabs[0][0];
   main.innerHTML = `
-    <div class="panel">
+    <div class="panel work-head">
       <h2>Recordings ${helpLinkHtml('listen-readings')}</h2>
       <p class="hint">The readings that people send. Listen, then publish them or kindly ask to record again. Your own readings are in My Profile.</p>
       ${tabs.length > 1 ? `<div class="btn-row">${tabs.map(([id, label]) => `<button class="btn ${id === currentTab ? '' : 'secondary'}" data-rd-tab="${id}">${esc(label)}</button>`).join('')}</div>` : ''}
