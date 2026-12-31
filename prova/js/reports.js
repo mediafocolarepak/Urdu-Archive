@@ -1,5 +1,5 @@
-import { authorNames, sb, State, esc, labelOf, optionsHtml, withStatus, withStatusCount, isDeptMember, isAdmin, reportTable } from './core.js?v=p20261231092319';
-import { namesByIds } from './deptui.js?v=p20261231092319';
+import { authorNames, sb, State, esc, labelOf, optionsHtml, withStatus, withStatusCount, isDeptMember, isAdmin, reportTable } from './core.js?v=p20261231094036';
+import { namesByIds } from './deptui.js?v=p20261231094036';
 
 const APPLICATION_STATUS_LABEL = {
   pending: 'Pending', recommended: 'Recommended to Admin', approved: 'Approved', rejected: 'Rejected',

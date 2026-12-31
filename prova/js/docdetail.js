@@ -2,7 +2,7 @@
 // <div id="doc-detail"> to render into). Only this module and core.js know about the
 // `documents` table's full field set.
 
-import { ico } from './icons.js?v=p20261231092319';
+import { ico } from './icons.js?v=p20261231094036';
 import { quiet,
   sb, State, esc, today, labelOf, optionsHtml, canWrite, canCatalogue, asArchiveFile, canDelete, isCoordinator, isAdmin, docTitlesHtml, URDU_SCRIPT, docDateLabel, titleTrio,
   computeFileName, uniqueFileName, withStatus, BUCKET, downloadFromGDrive,
@@ -11,10 +11,10 @@ import { quiet,
   openFormationPostPopup, canReviewApplications, openTranslatePopup, nextDocumentId, logEntriesHtml,
   ACCESS_LEVELS, canManageReserved, HIDDEN_DOC_STATUSES, isMediaLinkOk, audioFileUrl, DRIVE_AUDIO_PREFIX, mountAudioPlayer, eraseMyAudioFiles,
   textDir, readerChoices, confirmPopup, promptPopup
-} from './core.js?v=p20261231092319';
-import { openBookPopup, fillDocBooks } from './books.js?v=p20261231092319';
-import { recordText } from './readings.js?v=p20261231092319';
-import { READING_MODES, loadReadingPrefs, saveReadingPrefs, readBtn, sizeBtns, wireSizeBtns } from './readingprefs.js?v=p20261231092319';
+} from './core.js?v=p20261231094036';
+import { openBookPopup, fillDocBooks } from './books.js?v=p20261231094036';
+import { recordText } from './readings.js?v=p20261231094036';
+import { READING_MODES, loadReadingPrefs, saveReadingPrefs, readBtn, sizeBtns, wireSizeBtns } from './readingprefs.js?v=p20261231094036';
 
 function favLabel(docId) { return State.myFavorites.has(docId) ? '★ Saved ✓' : '☆ Save'; }
 

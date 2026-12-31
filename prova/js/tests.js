@@ -2,10 +2,10 @@
 // Run before every publish (see publish.ps1). Only tests functions with no Supabase calls;
 // mocking supabase-js well enough to unit-test the CRUD glue isn't worth it for this app.
 
-import { slugify, computeFileName, yearOf, titleOverlapScore, normalizeForCompare, readerChoices } from './core.js?v=p20261231092319';
-import { extractDateFromFilename } from './bulkimport.js?v=p20261231092319';
-import { rankByDateProximity } from './matchreview.js?v=p20261231092319';
-import { inPageBytesToUnicode, oleStream } from './inpageconverter.js?v=p20261231092319';
+import { slugify, computeFileName, yearOf, titleOverlapScore, normalizeForCompare, readerChoices } from './core.js?v=p20261231094036';
+import { extractDateFromFilename } from './bulkimport.js?v=p20261231094036';
+import { rankByDateProximity } from './matchreview.js?v=p20261231094036';
+import { inPageBytesToUnicode, oleStream } from './inpageconverter.js?v=p20261231094036';
 
 let passed = 0, failed = 0;
 const results = [];

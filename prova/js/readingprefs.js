@@ -1,7 +1,7 @@
 // The pages to read (restyling, phase 4, 2026-12-30): the large text of a document, the books and the formation paths share
 // one page and one bar of commands at the bottom, under the thumb. The size of the letters is one for all three; it is kept on
 // the device (localStorage, in try/catch: reading works without it).
-import { ico } from './icons.js?v=p20261231092319';
+import { ico } from './icons.js?v=p20261231094036';
 
 const READING_SIZES = [18, 22, 26, 32, 40, 48];
 export const READING_MODES = ['normal', 'dark', 'light'];

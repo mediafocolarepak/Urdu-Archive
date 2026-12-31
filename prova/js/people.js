@@ -3,11 +3,11 @@
 // one person, instead of a table of 16 columns; whoever decides reads what exactly they decide; people are shown by name, and a
 // login only inside a person's card, under Contact (Owner's decision). The database is the real gate.
 
-import { ico } from './icons.js?v=p20261231092319';
+import { ico } from './icons.js?v=p20261231094036';
 import {
   sb, State, esc, withStatus, isAdmin, isDeptMember, isDeptLead, labelOf, optionsHtml, logEntriesHtml, popupShell, errorText, displayLogin
-} from './core.js?v=p20261231092319';
-import { st, plural, factHtml, namesByIds, decideButtons, outcomeHtml, agoText, dayText } from './deptui.js?v=p20261231092319';
+} from './core.js?v=p20261231094036';
+import { st, plural, factHtml, namesByIds, decideButtons, outcomeHtml, agoText, dayText } from './deptui.js?v=p20261231094036';
 
 const ROLE_OPTIONS = [['user', 'User'], ['operator', 'Operator'], ['coordinator', 'Coordinator'], ['admin', 'Admin']];
 const BOARD_TYPES = ['board_misuse', 'board_block', 'board_unblock'];
