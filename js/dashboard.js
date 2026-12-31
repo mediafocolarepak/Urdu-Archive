@@ -66,6 +66,10 @@ export async function renderDashboardView(main) {
   // Main topic and Source are not offered to readers (Owner's request, 2026-11-23); staff keep them.
   const isReader = State.currentRole === 'user' || quiet();
   if (isReader) Object.assign(State.dashFilters, { main_topic: '', source: '' });
+  // In My work, on a computer, the first five filters are in sight and the others under "More filters", so that the list begins higher
+  // (2026-12-31). They open by themselves when one of them is in use, on a phone, and where this person left them open.
+  const f0 = State.dashFilters, inWork = !isUser && !isReader;
+  const moreOpen = window.matchMedia('(max-width: 900px)').matches || !!(f0.access_level || f0.recipient || f0.source || f0.collection || f0.language || f0.legacyOnly || f0.pendingOnly) || localStorage.getItem('dashMoreFilters') === '1';
   main.innerHTML = `
     <div class="panel lib${isUser ? ' dash-user' : ''}">
       <div class="lib-head">
@@ -78,6 +82,7 @@ export async function renderDashboardView(main) {
       ${isAdmin() || (canWrite() && !quiet()) ? `<div class="btn-row lib-add">
         ${isAdmin() ? '<button class="btn" id="dash-new">+ New document</button>' : ''}
         ${canWrite() && !quiet() ? '<button class="btn secondary" id="dash-propose">+ Propose content</button>' : ''}
+        ${isAdmin() ? '<button class="btn secondary" id="dash-export-csv">Export CSV</button>' : ''}
       </div>` : ''}
       <div class="dash-choices">
       <div class="btn-row dash-lang-choice" role="group" aria-label="Language of the texts">
@@ -95,28 +100,28 @@ export async function renderDashboardView(main) {
         <button type="button" class="btn secondary" id="dash-clear-filters">Clear the search</button>
       </div>
       <div class="dash-filters" id="dash-filters">
-      <div class="field-grid" style="margin-bottom:10px;">
+      <div class="field-grid">
         <div class="field"><label>ID #</label><input id="dash-search-id" placeholder="ID #" value="${esc(State.dashFilters.idSearch)}"></div>
         <div class="field"><label>Category</label><select id="f-category">${optionsHtml(State.categories, State.dashFilters.category, true, 'All')}</select></div>
         <div class="field"><label>Author</label><select id="f-author">${optionsHtml(State.authors, State.dashFilters.author, true, 'All')}</select></div>
         ${isReader ? '' : `<div class="field"><label>Main topic</label><select id="f-main_topic">${optionsHtml(State.mainTopics, State.dashFilters.main_topic, true, 'All')}</select></div>`}
         ${isUser ? '' : `<div class="field"><label>Workflow status</label><select id="f-status">${optionsHtml(State.statuses, State.dashFilters.workflow_status, true, 'All')}</select></div>`}
+        ${inWork ? `</div><details class="more-notes" id="dash-more-filters" ${moreOpen ? 'open' : ''}><summary>More filters</summary><div class="field-grid">` : ''}
         ${isReader || (isUser && !canManageReserved()) ? '' : `<div class="field"><label>Access level</label><select id="f-access">${optionsHtml(ACCESS_LEVELS, State.dashFilters.access_level, true, 'All')}</select></div>`}
         <div class="field"><label>Recipient</label><select id="f-recipient">${optionsHtml(State.recipients, State.dashFilters.recipient, true, 'All')}</select></div>
         ${isReader ? '' : `<div class="field"><label>Source</label><select id="f-source">${optionsHtml(State.sources, State.dashFilters.source, true, 'All')}</select></div>`}
         <div class="field"><label>Collection</label><select id="f-collection">${optionsHtml(State.collections, State.dashFilters.collection, true, 'All')}</select></div>
         <div class="field"><label>Language</label><select id="f-language">${optionsHtml(State.langs, State.dashFilters.language, true, 'All')}</select></div>
       </div>
-      ${isUser ? '' : `<div class="field" style="display:flex;flex-wrap:wrap;gap:6px 24px;">
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
+      ${isUser ? '' : `<div class="dash-checks">
+        <label class="check-line">
           <input type="checkbox" id="f-legacy" ${State.dashFilters.legacyOnly ? 'checked' : ''}> Show only documents from the original Access import
         </label>
-        <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:var(--fs-1);">
+        <label class="check-line">
           <input type="checkbox" id="f-pending" ${State.dashFilters.pendingOnly ? 'checked' : ''}> Show only documents marked for deletion
         </label>
-      </div>`}
+      </div>`}${inWork ? '</details>' : ''}
       </div>
-      ${isAdmin() ? '<div class="btn-row"><button class="btn secondary" id="dash-export-csv">Export CSV</button></div>' : ''}
       <div class="split split-wide-left">
         <div>
           <div class="grid-wrap dash-grid-wrap" style="max-height:70vh;"><table class="grid" id="dash-grid"></table></div>
@@ -141,6 +146,7 @@ export async function renderDashboardView(main) {
     filtersToggle.setAttribute('aria-expanded', String(open));
     document.getElementById('dash-filters-arrow').innerHTML = open ? '&#9652;' : '&#9662;';
   };
+  document.getElementById('dash-more-filters')?.addEventListener('toggle', e => { if (!window.matchMedia('(max-width: 900px)').matches) try { localStorage.setItem('dashMoreFilters', e.target.open ? '1' : '0'); } catch { /* not needed to work */ } });
   const closeFiltersOnPhone = () => { if (window.matchMedia('(max-width: 900px)').matches) setFiltersOpen(false); };
   filtersToggle.addEventListener('click', () => setFiltersOpen(!filtersBox.classList.contains('open')));
   filtersBox.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') closeFiltersOnPhone(); });

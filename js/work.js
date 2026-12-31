@@ -101,23 +101,26 @@ export async function renderWorkView(main) {
   main.innerHTML = `
     <div class="work-page">
       <div class="work-standing">${w.standing ? standingHtml(w.standing.credits, w.standing.reputation) : ''}</div>
+      <div class="work-cols"><div class="work-main">
       <section>
         <h2 class="work-h">To do now</h2>
-        ${w.todo.length ? w.todo.map((x, i) => `
+        ${w.todo.length ? `<div class="work-list">${ w.todo.map((x, i) => `
           <div class="work-item st-${x.tone}">
-            <div class="work-item-text"><span class="st st-${x.tone}"><span aria-hidden="true">${x.sign}</span> ${esc(x.state)}</span>
+            <span class="work-sign" aria-hidden="true">${x.sign}</span>
+            <div class="work-item-text"><span class="st st-${x.tone}">${esc(x.state)}</span>
               <div class="work-item-title" dir="auto">${esc(x.title)}</div>${x.note ? `<div class="hint" dir="auto">${esc(x.note)}</div>` : ''}</div>
             <button class="btn" data-todo="${i}">${esc(x.action)}</button>
-          </div>`).join('') : '<div class="panel work-clear"><span aria-hidden="true">&#10003;</span> Nothing is waiting for you. Thank you!</div>'}
+          </div>`).join('')}</div>` : '<div class="panel work-clear"><span aria-hidden="true">&#10003;</span> Nothing is waiting for you. Thank you!</div>'}
       </section>
       ${w.waiting.length ? `<details class="subpanel work-waiting" ${w.todo.length ? '' : 'open'}><summary>Waiting for others <span class="count-badge">${w.waiting.length}</span></summary>
         ${w.waiting.map(x => `<div class="work-waiting-row"><span class="st st-violet"><span aria-hidden="true">${ico('wait')}</span> ${esc(x.note)}</span><div dir="auto">${esc(x.title)}</div></div>`).join('')}</details>` : ''}
-      <section>
+      </div>
+      <section class="work-tools-side">
         <h2 class="work-h">Tools${lead ? ` <span class="hint">you lead ${lead === 1 ? 'a department' : `${lead} departments`}</span>` : ''}</h2>
         <div class="work-tools">${tools.map(([key, title, note, colour], i) => `
           <button type="button" class="home-tile work-tile" data-tool="${i}" style="--sec:var(--c-${colour})">${icon(key)}
             <span class="work-tile-text"><span class="home-tile-en">${esc(title)}</span><span class="hint">${esc(note)}</span></span><span class="start-chevron" aria-hidden="true">&rsaquo;</span></button>`).join('')}</div>
-      </section>
+      </section></div>
     </div>`;
   main.querySelectorAll('[data-todo]').forEach(b => b.addEventListener('click', () => w.todo[+b.dataset.todo].open()));
   main.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => tools[+b.dataset.tool][4]()));

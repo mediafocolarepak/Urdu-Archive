@@ -109,7 +109,7 @@ export async function renderReadingsView(main) {
   if (canSeeReaders) tabs.push(['readers', 'Readers']);
   if (!tabs.some(([id]) => id === currentTab)) currentTab = tabs[0][0];
   main.innerHTML = `
-    <div class="panel">
+    <div class="panel work-head">
       <h2>Recordings ${helpLinkHtml('listen-readings')}</h2>
       <p class="hint">The readings that people send. Listen, then publish them or kindly ask to record again. Your own readings are in My Profile.</p>
       ${tabs.length > 1 ? `<div class="btn-row">${tabs.map(([id, label]) => `<button class="btn ${id === currentTab ? '' : 'secondary'}" data-rd-tab="${id}">${esc(label)}</button>`).join('')}</div>` : ''}

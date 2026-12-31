@@ -42,13 +42,10 @@ export async function renderAdminMessagesView(main) {
           <select id="msg-filter-type"><option value="">All</option>${reportTypes().map(([c, l]) => `<option value="${c}">${l}</option>`).join('')}</select>
         </div>
         <div class="field"><label>Document ID</label><input id="msg-filter-docid" type="number" min="1"></div>
-        <div class="field"><label>&nbsp;</label><label style="text-transform:none;font-size:var(--fs-1);"><input id="msg-filter-dismissed" type="checkbox" style="width:auto;"> Show dismissed</label></div>
+        <label class="check-line"><input id="msg-filter-dismissed" type="checkbox"> Show dismissed</label>
       </div>
-      <div class="grid-wrap"><table class="grid" id="msg-grid">
-        <thead><tr><th>Date/time</th><th>User</th><th>Type</th><th>Doc ID</th><th>Message</th><th>Reply</th><th></th><th></th><th>Led to a correction</th></tr></thead>
-        <tbody id="msg-grid-body"></tbody>
-      </table></div>
-    </div>`;
+    </div>
+    <div id="msg-list" class="msg-list"></div>`;
   const refresh = () => refreshAdminMessages();
   document.getElementById('msg-filter-user').addEventListener('input', refresh);
   document.getElementById('msg-filter-type').addEventListener('change', refresh);
@@ -83,26 +80,25 @@ async function refreshAdminMessages() {
   const marked = new Set((markedRows || []).map(m => String(m.chat_message_id)));
   const { data: { user: me } } = await sb.auth.getUser();
 
-  const body = document.getElementById('msg-grid-body');
+  const body = document.getElementById('msg-list');
   body.innerHTML = filtered.map(r => `
-    <tr data-id="${r.id}" class="${r.dismissed ? 'dismissed-row' : ''}">
-      <td>${formatDateTime(r.created_at)}</td>
-      <td>${esc(nameMap[r.user_id] || '')}</td>
-      <td>${esc(labelOf(reportTypes(), r.report_type) || r.report_type)}</td>
-      <td>${r.document_id ? esc(r.document_id) : '—'}</td>
-      <td style="white-space:normal;max-width:260px;">${esc(r.message_text || '')}${reportAudioHtml(r, audioUrls)}</td>
-      <td><textarea class="msg-reply-input" rows="2" style="min-width:180px;">${esc(r.reply_text)}</textarea></td>
-      <td>
-        <button class="btn secondary msg-reply-btn" style="padding:4px 10px;">Send</button>
-        <button class="btn danger msg-dismiss-btn" style="padding:4px 10px;">Dismiss</button>
-      </td>
-      <td><button class="btn msg-create-task-btn" style="padding:4px 10px;">Create task</button></td>
-      <td>${marked.has(String(r.id)) ? '<span class="hint">Yes, thanked</span>'
-        : (r.user_id === me.id ? '<span class="hint">Your own</span>'
-          : '<button class="btn secondary msg-corrected-btn" style="padding:4px 10px;">It led to a correction</button>')}</td>
-    </tr>`).join('') || '<tr><td colspan="9">No messages match the current filters.</td></tr>';
+    <article class="panel msg-card${r.dismissed ? ' dismissed-row' : ''}" data-id="${r.id}">
+      <div class="msg-said">
+        <div class="msg-facts"><b>${esc(nameMap[r.user_id] || '')}</b><span>${formatDateTime(r.created_at)}</span><span class="msg-kind">${esc(labelOf(reportTypes(), r.report_type) || r.report_type)}</span>${r.document_id ? `<span>Document #${esc(r.document_id)}</span>` : ''}</div>
+        <p dir="auto">${esc(r.message_text || '')}</p>${reportAudioHtml(r, audioUrls)}
+      </div>
+      <div class="msg-answer">
+        <label for="msg-reply-${r.id}">Reply</label><textarea class="msg-reply-input" id="msg-reply-${r.id}" rows="2">${esc(r.reply_text)}</textarea>
+        <div class="btn-row">
+          <button class="btn msg-reply-btn">Send</button>
+          <button class="btn secondary msg-create-task-btn">Create task</button>
+          ${marked.has(String(r.id)) ? '<span class="hint">Led to a correction: Yes, thanked</span>' : r.user_id === me.id ? '<span class="hint">Led to a correction: Your own</span>' : '<button class="btn secondary msg-corrected-btn">It led to a correction</button>'}
+          <button class="btn danger msg-dismiss-btn">Dismiss</button>
+        </div>
+      </div>
+    </article>`).join('') || '<div class="empty-msg">No messages match the current filters.</div>';
 
-  body.querySelectorAll('tr[data-id]').forEach(tr => {
+  body.querySelectorAll('[data-id]').forEach(tr => {
     const id = tr.dataset.id;
     tr.querySelector('.msg-reply-btn').addEventListener('click', async () => {
       const reply_text = tr.querySelector('.msg-reply-input').value.trim();

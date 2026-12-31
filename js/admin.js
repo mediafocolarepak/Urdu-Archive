@@ -13,6 +13,7 @@ export async function renderUsersView(main) {
   // Date of birth (120_date_of_birth.sql): the list shows the age; the date is only in the Edit window.
   const birthRows = await withStatus(sb.from('user_birth_dates').select('user_id,date_of_birth'));
   const birthByUid = {}; for (const b of birthRows) birthByUid[b.user_id] = b.date_of_birth;
+  const ageLine = (uid, p) => (birthByUid[uid] || p.age_bracket ? `age ${ageCell(uid, p)}` : '');
   const ageCell = (uid, p) => birthByUid[uid] ? esc(ageFromDate(birthByUid[uid]))
     : p.age_bracket ? `<span class="hint" title="Declared bracket, no date of birth yet">${esc(labelOf(State.optionListsByName.age_bracket || [], p.age_bracket) || p.age_bracket)}</span>`
     : '<span class="hint">—</span>';
@@ -52,34 +53,30 @@ export async function renderUsersView(main) {
         <label class="sr-only" for="users-q">Search a name, a phone or an email</label><input type="search" id="users-q" placeholder="Search a name, a phone or an email" value="${esc(uf.search)}" autocomplete="off">
         <label class="sr-only" for="users-role">Role</label><select id="users-role">${optionsHtml([['user', 'Users'], ['operator', 'Operators'], ['coordinator', 'Coordinators'], ['admin', 'Admins']], uf.role, true, 'All roles')}</select>
         <span class="hint" id="users-count" aria-live="polite"></span></div>`}
+      <details class="more-notes"><summary>What the roles and the qualifications mean</summary>
       <p class="hint">User = read/search only. Operator = can create and edit, and mark documents for deletion. Coordinator = Operator powers, plus reviews "Join the Team" applications. Admin = can also delete permanently and manage roles.</p>
       <p class="hint">Qualifications are tags on top of the Operator role, not extra roles - a person can hold more than one (e.g. Translator + Revisor). They control which task categories someone can see and claim (Translation -> Translator, Revision -> Revisor); manage the list itself from Options -> Operator qualifications.</p>
-      <p class="hint">An Admin's role can't be changed from this dropdown - remove their access and re-add them at the new role instead. There must always be at least one Admin, so the last one can't be removed either.</p>
-      <div class="grid-wrap"><table class="grid" id="users-grid">
-        <thead><tr><th data-sort="full_name">Full name${arrow('full_name')}</th><th>Age</th><th>Sign-in (email or phone)</th><th>Role</th><th>Departments</th><th>Standing</th><th>Qualifications</th><th>Credits</th><th>Reputation</th><th>City</th><th>Membership</th><th>Phone</th><th data-sort="created_at">Since${arrow('created_at')}</th><th></th></tr></thead>
+      <p class="hint">An Admin's role can't be changed from this dropdown - remove their access and re-add them at the new role instead. There must always be at least one Admin, so the last one can't be removed either.</p></details>
+      <div class="dep-table-wrap"><table class="grid dep-table" id="users-grid">
+        <thead><tr><th data-sort="full_name">Full name${arrow('full_name')}</th><th>Sign-in (email or phone)</th><th>Role</th><th>Departments</th><th>Qualifications</th><th>Credits, reputation</th><th data-sort="created_at">Since${arrow('created_at')}</th><th></th></tr></thead>
         <tbody>${rows.map(r => { const p = profileByUid[r.user_id] || {}; const uidQuals = qualByUid[r.user_id] || new Set(); const lowRep = r.role === 'operator' && r.reputation != null && r.reputation < 20;
           const deptLabel = (deptByUid[r.user_id] || []).map(d => `${labelOf(State.optionListsByName.department || [], d.department_code)}${d.is_lead ? ' (lead)' : ''}`).join(', ');
           return `<tr data-uid="${esc(r.user_id)}" data-role="${esc(r.role)}" data-find="${esc(findText(r))}">
-          <td>${esc(p.full_name)}${sameName(r.user_id) ? ' <span class="hint" style="color:var(--danger);">same name as someone of the team</span>' : ''}</td>
-          <td>${ageCell(r.user_id, p)}</td>
-          <td>${esc(displayLogin(r.email))}</td>
-          <td><select class="role-select" data-uid="${esc(r.user_id)}" style="width:10ch;" ${r.role === 'admin' ? 'disabled title="Admin role can\'t be changed here - remove access and re-add at the new role instead."' : ''}>${optionsHtml([['user', 'User'], ['operator', 'Operator'], ['coordinator', 'Coordinator'], ['admin', 'Admin']], r.role, false)}</select></td>
-          <td style="white-space:normal;">${esc(deptLabel) || '<span class="hint">—</span>'}</td>
-          <td>${STANDING_BADGE[r.standing] ?? esc(r.standing)}</td>
-          <td style="white-space:normal;min-width:220px;">${r.role !== 'operator' ? '<span class="hint">Operators only</span>' : (qualList.map(([code, label]) => `
-            <label style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-weight:normal;text-transform:none;font-size:var(--fs-1);">
+          <td><b>${esc(p.full_name)}</b>${sameName(r.user_id) ? ' <span class="hint" style="color:var(--danger);">same name as someone of the team</span>' : ''}
+            <span class="user-more">${[p.membership_type ? esc(labelOf(State.optionListsByName.membership_type || [], p.membership_type)) : '', p.city ? esc(p.city) : '', ageLine(r.user_id, p)].filter(Boolean).join(' &middot; ')}</span></td>
+          <td data-l="Sign-in">${esc(displayLogin(r.email))}${p.phone && p.phone !== displayLogin(r.email) ? `<span class="user-more">Phone: ${esc(p.phone)}</span>` : ''}</td>
+          <td data-l="Role"><select class="role-select" aria-label="Role" data-uid="${esc(r.user_id)}" ${r.role === 'admin' ? 'disabled title="Admin role can\'t be changed here - remove access and re-add at the new role instead."' : ''}>${optionsHtml([['user', 'User'], ['operator', 'Operator'], ['coordinator', 'Coordinator'], ['admin', 'Admin']], r.role, false)}</select>${STANDING_BADGE[r.standing] ?? esc(r.standing) ? `<span class="user-more">${STANDING_BADGE[r.standing] ?? esc(r.standing)}</span>` : ''}</td>
+          <td data-l="Departments">${esc(deptLabel) || '<span class="hint">—</span>'}</td>
+          <td data-l="Qualifications">${r.role !== 'operator' ? '<span class="hint">Operators only</span>' : (qualList.map(([code, label]) => `
+            <label class="check-line">
               <input type="checkbox" class="qual-check" data-uid="${esc(r.user_id)}" data-code="${esc(code)}" ${uidQuals.has(code) ? 'checked' : ''}> ${esc(label)}
             </label>`).join('') || '<span class="hint">None defined yet</span>')}</td>
-          <td>${r.role === 'operator' ? esc(r.credits ?? 0) : '—'}</td>
-          <td>${r.role === 'operator' ? `<span${lowRep ? ' style="color:var(--danger);font-weight:600;"' : ''}>${esc(r.reputation ?? 50)}${lowRep ? ' (low)' : ''}</span>` : '—'}</td>
-          <td>${esc(p.city)}</td>
-          <td>${esc(labelOf(State.optionListsByName.membership_type || [], p.membership_type))}</td>
-          <td>${esc(p.phone)}</td>
-          <td>${esc((r.created_at || '').slice(0, 10))}</td>
-          <td>
-            <button class="btn secondary edit-profile-btn" data-uid="${esc(r.user_id)}" data-email="${esc(r.email)}" style="padding:4px 10px;">Edit</button>
-            <button class="btn secondary set-password-btn" data-uid="${esc(r.user_id)}" data-login="${esc(displayLogin(r.email))}" style="padding:4px 10px;">Set password</button>
-            <button class="btn danger propose-exclusion-btn" data-uid="${esc(r.user_id)}" data-email="${esc(r.email)}" style="padding:4px 10px;">Propose exclusion</button>
+          <td data-l="Credits, reputation">${r.role === 'operator' ? `<b>${esc(r.credits ?? 0)}</b>, <span${lowRep ? ' style="color:var(--danger);font-weight:600;"' : ''}>${esc(r.reputation ?? 50)}${lowRep ? ' (low)' : ''}</span>` : '—'}</td>
+          <td data-l="Since">${esc((r.created_at || '').slice(0, 10))}</td>
+          <td class="user-btns">
+            <button class="btn secondary edit-profile-btn" data-uid="${esc(r.user_id)}" data-email="${esc(r.email)}">Edit</button>
+            <button class="btn secondary set-password-btn" data-uid="${esc(r.user_id)}" data-login="${esc(displayLogin(r.email))}">Set password</button>
+            <button class="btn danger propose-exclusion-btn" data-uid="${esc(r.user_id)}" data-email="${esc(r.email)}">Propose exclusion</button>
           </td></tr>`; }).join('')}</tbody>
       </table></div>
       <p class="empty-msg" id="users-none" hidden>${one ? 'This person was not found.' : 'Nobody found.'}</p>
