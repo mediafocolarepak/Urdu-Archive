@@ -1,7 +1,11 @@
 # Governance — roles, departments and decision policies
 
-**Status: v1.34 (2026-12-30) — decisions taken by the Owner; all of phases 1 through 3 are built and
+**Status: v1.35 (2026-12-31) — decisions taken by the Owner; all of phases 1 through 3 are built and
 merged (migrations 80–115). Team comments welcome, changes go through a new version.**
+
+**What changed in v1.35:** the screens of the work (Owner's decision; migrations 201–202 only bring the Help guides up to date): the Overview and
+My work are lists, with what waits too long at the top; Messages are cards; Users has fewer columns; the Library of My work keeps five filters in
+sight and the others under "More filters". No tool, role or permission changes.
 
 **What changed in v1.34:** the page to read (§5.20, Owner's decision, no migration): the large text of a document, the books and the formation paths share one
 page, with the commands in a bar at the bottom; on a phone the shelves of the books show two covers in a row.

@@ -1,5 +1,5 @@
-import { sb, State, esc, canCatalogue, labelOf, optionsHtml, withStatus, mergeWorks, likeSafe, DASH_ROW_LIMIT, downloadFromGDrive, BUCKET } from './core.js?v=20261230221119';
-import { renderDocDetail } from './docdetail.js?v=20261230221119';
+import { sb, State, esc, canCatalogue, labelOf, optionsHtml, withStatus, mergeWorks, likeSafe, DASH_ROW_LIMIT, downloadFromGDrive, BUCKET } from './core.js?v=20261231073443';
+import { renderDocDetail } from './docdetail.js?v=20261231073443';
 
 export function rankByDateProximity(refDate, refs, dateField) {
   // Ranks by closeness to refDate, but never drops a candidate just because it (or
