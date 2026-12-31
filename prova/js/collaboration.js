@@ -5,8 +5,8 @@
 // the UI) - only Admin can set 'approved', paired with the actual role promotion in
 // user_roles (already an admin-only action, see 05_roles_and_permissions.sql).
 
-import { authorNames, sb, State, esc, canReviewTeamApplications, isAdmin, withStatus, confirmPopup, displayLogin } from './core.js?v=p20261231092319';
-import { namesByIds, agoText } from './deptui.js?v=p20261231092319';
+import { authorNames, sb, State, esc, canReviewTeamApplications, isAdmin, withStatus, confirmPopup, displayLogin } from './core.js?v=p20261231094036';
+import { namesByIds, agoText } from './deptui.js?v=p20261231094036';
 
 const ACADEMIC_LEVELS = [
   ['HIGH_SCHOOL', 'High school'],
